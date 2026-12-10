@@ -1,0 +1,13 @@
+record_id,region,revenue,units,status,note,source,check_date
+0001,North,100,1,Open,Café,Sample,2026-01-01
+0002,North,110,2,open,Normal,Sample,2026-01-02
+0003,South,120,3,Closed,,Sample,2026-01-03
+0004,South,130,4,Closed,Normal,Sample,2026-01-04
+0005,East,140,5,Open,Normal,Sample,2026-01-05
+0006,East,150,6,Open,Normal,Sample,2026-01-06
+0007,West,160,7,Closed,Normal,Sample,2026-01-07
+0008,West,170,8,Closed,Normal,Sample,2026-01-08
+0009,North,180,9, Open ,Normal,Sample,2026-01-09
+0010,South,1500,unknown,Closed,Normal,Sample,2026-02-31
+0011,East,190,10,,Normal,Sample,2026-01-11
+0008,West,170,8,Closed,Normal,Sample,2026-01-08

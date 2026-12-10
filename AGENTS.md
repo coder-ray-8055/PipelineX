@@ -1,0 +1,35 @@
+# PipelineX contributor guidance
+
+## Project scope
+
+- Follow the phase order in [ROADMAP.md](ROADMAP.md). Do not begin a later phase without explicit approval.
+- Keep this project a modular monolith until the roadmap calls for more structure.
+- Put reusable data science and ML logic in backend engines, independent from FastAPI and the frontend.
+
+## Engineering rules
+
+- Preserve uploaded source datasets; write derived outputs separately.
+- Never fabricate predictions, metrics, or model results.
+- Prevent leakage: fit learned transformations only on training data and within cross-validation folds.
+- Use reproducible random seeds and validate user input at system boundaries.
+- Never execute AI-generated code automatically or send private datasets to external services without explicit consent.
+- Keep secrets and private datasets out of Git. Update documentation and [PROGRESS.md](PROGRESS.md) when a phase is completed.
+- Add only dependencies needed for the active phase. Test the affected module before reporting completion.
+
+## Interface language
+
+PipelineX must remain accessible to non-technical users. Primary UI language must be simple, natural, and goal-oriented. Technical terminology should appear only where necessary, with explanations or inside advanced settings.
+
+## Spreadsheet analysis
+
+Preserve spreadsheet bytes and keep descriptive findings separate from any future cleaning or model training. Treat inferred roles, unusual values, and data quality estimates as review aids. Do not fit future model preprocessing from these full-dataset summaries.
+
+## Cleaning and future model preparation
+
+Keep original spreadsheet bytes and version lineage intact. Require an approved preview tied to the active version before writing a new version. Require separate confirmation for removals, selected-column record matching, and changes to a confirmed prediction column.
+
+Future model preparation must fit learned rules after splitting, on training data only, and separately in each cross-validation fold. Never learn fill values, category frequencies, or clipping limits from the full dataset for prediction. Never automatically impute prediction labels. Track duplicate groups during splitting so related or repeated records cannot leak across train, validation, and test sets. An exploratory clean export is not automatically suitable for training.
+
+## Descriptive exploration
+
+Keep exploration read-only and bind all chart data, downloads, and caches to the chosen worksheet version and settings. Keep analysis descriptive. Prevent full-dataset comparisons involving confirmed prediction columns or historical names for those columns. Never use descriptive measures or deferred cleaning rules as fitted preprocessing. Changing the workflow goal does not make previously explored or cleaned data safe for training.

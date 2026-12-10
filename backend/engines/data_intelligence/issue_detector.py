@@ -1,0 +1,58 @@
+"""Review candidates from explicit, repeatable checks."""
+from collections import Counter
+import re
+
+import pandas as pd
+
+
+def issue(code: str, columns: list[str], count: int, explanation: str, action: str,
+          severity: str = "review", **details) -> dict:
+    return dict(type=code, columns=columns, count=count, severity=severity,
+                explanation=explanation, action=action, details=details)
+
+
+def detect(name: str, values: pd.Series, column: dict, kinds: set[str],
+           invalid_dates: int, date_styles: int, numbers: pd.Series) -> list[dict]:
+    result = []
+
+    def add(code, count, explanation, action, severity="review", **details):
+        if count:
+            result.append(issue(code, [name], count, explanation, action, severity, **details))
+
+    n = len(values)
+    add("missing", column["missing"], "Some entries are empty.", "Review which entries are missing.",
+        "high" if column["missing_percent"] >= 50 else "review")
+    add("constant", n if column["constant"] else 0, "The filled entries all have the same value.",
+        "Consider whether this column adds useful information.", "info")
+    add("identifier", n if column["role"] == "identifier" else 0, "This may be a record identifier.",
+        "Check whether the column is a label for records or useful information.", "info")
+    add("high_cardinality", n if column["high_cardinality"] else 0, "This column has many different values.",
+        "Check whether these are codes, names, or categories with few records.", "info",
+        distinct=column["unique"])
+    if len(kinds) > 1:
+        add("mixed", n, "This column contains different types of information.",
+            "Check whether the entries should use a common format.", types=sorted(kinds))
+    strings = [v for v in values if isinstance(v, str)]
+    add("whitespace", sum(v != v.strip() or bool(re.search(r"\s{2,}", v)) for v in strings),
+        "Some entries contain extra spaces.", "Review spacing before grouping these values.")
+    if column["role"] in {"category", "boolean"}:
+        aliases: dict[str, Counter] = {}
+        for value in strings:
+            aliases.setdefault(" ".join(value.split()).casefold(), Counter())[value] += 1
+        add("category_format", sum(sum(group.values()) for group in aliases.values() if len(group) > 1),
+            "Some labels differ only in capitalization or spaces.", "Check whether these labels mean the same thing.")
+    if invalid_dates or date_styles > 1:
+        add("date_format", n if date_styles > 1 else invalid_dates,
+            "Some dates use different formats or could not be read.", "Check the date format against your source.",
+            unreadable=invalid_dates, formats=date_styles)
+    if column["role"] == "number" and len(numbers) >= 8 and column["unique"] >= 4:
+        q1, q3 = numbers.quantile([.25, .75])
+        spread = q3 - q1
+        low, high = q1 - 1.5 * spread, q3 + 1.5 * spread
+        from math import isfinite
+        if spread > 0 and isfinite(low) and isfinite(high):
+            add("unusual", int(((numbers < low) | (numbers > high)).sum()),
+                "Some numbers are far from most of the others.", "Check whether these numbers are correct for their records.",
+                lower=float(low), upper=float(high), rule="1.5 × interquartile range")
+    return result
+
