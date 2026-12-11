@@ -175,8 +175,8 @@ function ExplorationSession({ datasetId, sheet, requested, goal, switchVersion }
         </details>
       </section>
       <p className="notice">{goal === 'understand' ? 'You can download any available chart and come back to explore another version.' :
-        'Preparing data for predictions is planned for Phase 5. This exploration describes your worksheet as it is today.'}</p>
+        'You can now prepare this worksheet for predictions. The preparation step checks the version before separating records.'}</p>
+      <Link className="button primary" to={'/workspace/data' + root + '/prepare?' + new URLSearchParams({ ...Object.fromEntries(query), version: data.version_id, goal })}>Prepare for predictions</Link>
     </>}
   </section>
 }
-

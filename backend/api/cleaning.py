@@ -26,7 +26,7 @@ class CleaningBodyLimit:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "")
         if not (scope["type"] == "http" and scope.get("method") == "POST"
-                and path.startswith("/api/datasets/") and ("/cleaning/" in path or path.endswith("/restore") or "/eda" in path)):
+                and path.startswith("/api/datasets/") and ("/cleaning/" in path or path.endswith("/restore") or "/eda" in path or path.endswith(("/preprocessing", "/features")))):
             await self.app(scope, receive, send)
             return
         body = bytearray()
@@ -114,6 +114,3 @@ def export(dataset_id: str, version_id: str, sheet: str | None = Sheet,
 @router.get("/history", response_model=list[HistoryEvent])
 def history(dataset_id: str, sheet: str | None = Sheet):
     return execute(service.history, dataset_id, sheet)
-
-
-

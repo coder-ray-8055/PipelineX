@@ -122,11 +122,7 @@ export default function DatasetOverview({ profile, page, onPage, busy, goal, hea
         {targetError && <p role="alert" className="error">{targetError}</p>}
         {confirmed && <p role="status">You confirmed {confirmed} as the prediction column. Model building comes in a later phase.</p>}
       </>}
-      <p>Review suggested fixes and preview the changes before deciding whether to apply them.</p><div className="clean-inline"><Link className="button" to={improve}>Improve your data</Link><Link className="button primary" to={'/workspace/data' + root + '/explore?' + query + '&version=original'}>Explore your data</Link></div>
+      <p>Review suggested fixes and preview the changes before deciding whether to apply them.</p><div className="clean-inline"><Link className="button" to={improve}>Improve your data</Link><Link className="button primary" to={'/workspace/data' + root + '/explore?' + query + '&version=original'}>Explore your data</Link><Link className="button" to={'/workspace/data' + root + '/prepare?' + query + '&version=original'}>Prepare for predictions</Link></div>
     </section>
   </>
 }
-
-
-
-

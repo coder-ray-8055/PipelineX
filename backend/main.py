@@ -13,6 +13,8 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 from backend.api.datasets import router as datasets_router
 from backend.api.cleaning import CleaningBodyLimit, router as cleaning_router
 from backend.api.eda import router as eda_router
+from backend.api.preprocessing import router as preprocessing_router
+from backend.api.features import router as features_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger("pipelinex.api")
@@ -71,7 +73,5 @@ def health_check() -> dict[str, str]:
 app.include_router(datasets_router)
 app.include_router(cleaning_router)
 app.include_router(eda_router)
-
-
-
-
+app.include_router(preprocessing_router)
+app.include_router(features_router)

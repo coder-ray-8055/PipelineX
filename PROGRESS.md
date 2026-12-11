@@ -71,4 +71,38 @@ Phase 3 shipped reviewable cleaning and worksheet versions.
 - Verified downloaded PNG dimensions and parsed the SVG. Captured desktop and mobile screenshots in browser output. Reduced-motion emulation was unavailable in the browser tool.
 - Sample sales: 12 original records, 11 after removing one repeated record, 2 original records with missing information, and original revenue min 100, max 1,500, mean 260, median 155.
 
-Phase 5 awaits approval.
+Phase 4 delivered version-scoped descriptive exploration.
+
+
+## Phase 5 — Intelligent Preprocessing Engine
+
+**Status: Complete**
+
+- Added explicit answer and task confirmation, repeatable group-aware holdouts, configuration overrides, and training-only scikit-learn preprocessing.
+- Added upstream cleaning history checks, source-column lineage, warnings, reusable unfitted specifications, and private fitted previews.
+- Verified 54 backend tests, 10 frontend tests, the production build, and pip check. A wheel-only dry run verified Python 3.13.7 before installation.
+- Browser smoke check on the synthetic sales CSV produced 9 training records, 3 held-out records, and 19 prepared inputs. Reopened the saved preview after reload and observed no browser warnings or errors. No page overflow at 390 or 1440 CSS pixels.
+
+Phase 5 delivered training-only preparation.
+
+### Phase 5 refinement — verified
+
+- Added training-only date detection, explicit wide-encoding approval, optional category formatting, readable collision-safe feature names, and warnings for extreme answers and possible paired proxies.
+- Verified 63 backend tests and 11 frontend tests, the production build, pip check, and the npm dependency tree. Numerical fixtures independently checked fill, scaling, indicator values, and ordinal codes. Tests also checked repeatable group separation and held-out isolation.
+- A synthetic 103-record CSV produced 77 training records, 26 held-out records and 3 inputs after category normalization and choosing ordinal encoding. The browser reopened the saved preview after refresh. After a cleaned version was blocked, the original 103-record worksheet and its saved preview were recoverable. Desktop and mobile had no page overflow.
+- Status remains complete after refinement.
+
+
+## Phase 6 — Intelligent Feature Engineering
+
+- The final audit reproduced the 76 training / 26 held-out regression split with the local sales fixture. Browser checks covered six calendar features, Log1p, both range strategies, the four arithmetic transformations, selection and PCA controls, saved preview reopening, and desktop and mobile overflow.
+- The audit added regression tests for invalid clock values and missing exact partitions, plus numerical tests for held-out isolation, product-based target copies, bin boundaries, naming collisions, and invalid settings.
+
+**Status: Complete**
+
+- Delivered version-scoped training recommendations, approved derivations, configurable selection, optional PCA, and separately saved specifications and fitted artifacts.
+- Phase 6 reuses Phase 5 splits and grouping constraints, repeats the upstream audit, and fits each pipeline stage on training records only.
+- Verified 77 backend tests, 13 frontend tests, the production build, pip check, and npm dependency tree. No dependencies were added.
+- Browser verified a 21-record synthetic worksheet through saved preparation, approved date extraction, variance filtering, PCA, and reloading the saved feature preview. Input counts were 2 before engineering, 5 after preparation, 3 after selection, and 1 after PCA. There was no page overflow at 320, 390, or 1440 CSS pixels and no browser warnings or errors.
+
+Phase 7 requires explicit approval.

@@ -236,7 +236,7 @@ function CleaningSession({ datasetId, search }) {
           <p>{item.summary.rows} records · {item.summary.columns} columns · quality estimate {item.summary.quality} / 100</p>
           <div className="clean-inline"><button className="button" disabled={Boolean(busy)} onClick={() => inspect(item)}>Inspect {index === 0 ? 'original' : 'version ' + index}</button>
             {!item.active && <button className="button" disabled={Boolean(busy)} onClick={() => setRestore(item.id)}>Restore {index === 0 ? 'original' : 'version ' + index}</button>}
-            <Link className="button" to={explore(item.id)}>Explore {index === 0 ? 'original' : 'version ' + index}</Link><a className="button" href={download(item, 'csv')}>CSV</a><a className="button" href={download(item, 'xlsx')}>XLSX</a></div>
+            <Link className="button" to={explore(item.id)}>Explore {index === 0 ? 'original' : 'version ' + index}</Link><Link className="button" to={explore(item.id).replace('/explore?', '/prepare?')}>Prepare this version</Link><a className="button" href={download(item, 'csv')}>CSV</a><a className="button" href={download(item, 'xlsx')}>XLSX</a></div>
           {restore === item.id && <div className="notice"><span>Make this version active? All saved versions will stay available.</span>
             <button className="button" disabled={Boolean(busy)} onClick={() => setRestore(null)}>Cancel</button>
             <button className="button primary" disabled={Boolean(busy)} onClick={restoreVersion}>Confirm restore</button></div>}
@@ -258,7 +258,3 @@ function CleaningSession({ datasetId, search }) {
     </>}
   </section>
 }
-
-
-
-

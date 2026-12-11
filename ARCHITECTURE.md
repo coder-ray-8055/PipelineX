@@ -102,3 +102,57 @@ Excel requests use the sheet query parameter. Reads after creation identify an a
 The backend protects confirmed prediction columns and conservatively includes historical names recorded in that worksheet's cleaning lineage. Relationship, group and two-column time charts that involve a protected name are blocked. Reads, downloads and custom chart requests revalidate the current protection policy. Descriptive results do not qualify as fitted transformations. A switch to a prediction goal does not make an earlier cleaned or explored version a leakage-safe training input.
 
 Matplotlib renders the stored chart payload on an Agg canvas. SVG uses escaped text and contains no executable content. Downloads use fixed names and are delivered as attachments. Some scripts may need an installed font for complete glyph coverage. The service shares the single-process lock and local prototype security model. It does not provide authentication, public serving, or background processing.
+
+## Phase 5 Intelligent Preprocessing
+
+The preparation API resolves the exact dataset, sheet and version before reading values. The service walks all ancestor snapshots and permits only structural rename and reorder operations. A missing operation record or an unknown method fails the audit. This conservatively blocks global filling, most-common rules, clipping, row selection, and other prior value changes even when a particular rule was deterministic. Saved deferred rules are shown for review and remain unfitted. Users can select corresponding preparation methods. The original column lineage is carried into each generated input.
+
+The workflow confirms the answer and goal, validates labels without filling them, and splits before inferring automatic input roles or fitting. The user may explicitly exclude records without labels. Closely related rows can be linked by a chosen grouping column. Exact matching input rows, including equivalent readable numeric values, are grouped automatically. Group constraints are transitive. When groups exist, a bounded candidate search uses the seed to approximate the requested size and category proportions without splitting groups. Ordinary classification uses stratified holdout when feasible. The actual share and any fallback are reported. This random holdout is not a temporal split. Users with timeline data or hidden relationships must review split suitability.
+
+The sklearn Pipeline wraps a training-only ColumnTransformer. Each input has its own Pipeline for stateless parsing, optional median, mean, most common or fixed filling, one-hot or ordinal coding, and optional standard, min-max or robust scaling. Unseen categories use all-zero indicators or an ordinal value of -1. The target never goes into a transformer; exact target copies and simple repeated label mappings are flagged using training rows only. Name-based warnings are available before preview. No columns are automatically ranked or selected from their relationship to held-out labels. Use input availability and collection history to assess remaining leakage risks.
+
+Each saved preparation contains spec.json, preview.json, and a separate fitted.joblib artifact with the training-fitted transformer and split metadata. The API only returns typed JSON and never loads uploaded pickle/joblib objects. Use build_pipeline(spec["plan"]["features"]) to build a fresh unfitted pipeline. The automatic input types are inferred again inside each fit, including future training folds. Preserve the grouped split metadata when designing future validation. Do not reuse preview state for cross-validation. Dataset deletion removes preparation artifacts. Defaults allow 10 saved previews per dataset, 10 MB per preview, and at most 2,000 estimated encoded inputs. Preview tables show up to 8 rows and 20 inputs.
+
+Successful preparation remembers confirmed answer names in private worksheet storage so descriptive exploration applies its existing prediction-column guard, including recorded rename aliases. Deleting a fitted preview leaves that protection in force until the worksheet dataset is deleted.
+
+| Method | Path beneath /api/datasets/{dataset_id}/versions/{version_id}/preprocessing |
+|---|---|
+| GET | /recommendations evaluates lineage and provides input suggestions |
+| POST | Base path creates a training-only preview |
+| GET | Base path lists saved previews for this worksheet version |
+| GET | /{run_id} opens a saved preview |
+| DELETE | /{run_id} removes the preview and fitted artifact |
+
+Excel requests use the sheet query parameter. The React route is /workspace/data/:datasetId/prepare. All preparation remains local and uses the existing single-process lock and local-origin write protection.
+
+### Phase 5 refinement
+
+Before the split, date and leakage hints use only column names. Automatic date detection then uses populated training values. It recognizes native date/time values and common year-first and unambiguous or ambiguous local date shapes, without choosing a day/month convention for ambiguous values. A column with at least 80% date-like training values requires an explicit decision. A categorical override retains the values as typed labels. Compact digit-only strings are deliberately treated separately from dates.
+
+Trimming and converting text to lowercase or uppercase are opt-in, stateless operations within the sklearn pipeline and use the same rules for training and held-out records. They also participate in matching explicitly normalized duplicate inputs. Missing, empty text, booleans and numeric labels remain distinct where the source parser preserved them. Friendly feature names derive from the fitted encoder and receive deterministic suffixes on collisions. Internally, typed category tokens remain intact.
+
+One-hot encoding requires explicit acceptance when a column contains at least 32 normalized training categories or the estimated total reaches 256 inputs. The 2,000-input estimate remains a hard limit. Rebuild an unfitted pipeline with the saved feature rules and pass the saved allow_high_cardinality option to build_pipeline when needed.
+
+Regression emits a warning for training answers outside outer three-IQR fences when there are at least eight answers, four distinct values, and a positive IQR. Answers remain untouched. Single-column and bounded pair checks use training data only and flag repeated combinations that consistently map to one answer. The pair check reviews up to 12 low-cardinality inputs. Header warnings flag possible post-event information. These checks cannot determine when data became available or find every proxy. Held-out category and value diagnostics describe the preview for review and do not pick or fit preprocessing methods.
+
+## Phase 6 Intelligent Feature Engineering
+
+The version-scoped feature service validates the selected saved preparation and re-audits the worksheet history. Preparation previews retain exact split indexes and groups in private JSON. If this file is missing, recreate the preparation preview so feature engineering can use its exact split. Feature engineering never loads the fitted preparation artifact. It keeps the Phase 5 target, task, worksheet version, grouping constraints and exclusions of unlabeled records.
+
+The composite sklearn pipeline has four stages: raw feature derivation, a freshly built Phase 5 preprocessing pipeline, selection, and optional PCA. Date extraction needs an explicit input format for ambiguous dates and uses Monday = 0 for weekdays. Log1p conservatively accepts nonnegative values. Interactions support addition, subtraction, multiplication and safe division. Invalid dates, unavailable numbers, zero denominators and overflow become missing values. Uniform or quantile range boundaries are learned from training only. Test values outside the training range use the corresponding outer bin. Repeated cut points can reduce the effective number of bins.
+
+Training recommendations flag date-like values, skew, dominant values, record-code patterns, many categories, strong numerical associations and one optional interaction candidate. Correlation suggestions compare up to 24 eligible numerical inputs. Selection supports sklearn VarianceThreshold, an absolute Pearson filter over prepared numerical representations (including encoded indicators), ANOVA F or regression F via SelectKBest, seeded mutual information, and shallow seeded ExtraTrees selection. The ordered correlation filter retains the first surviving input in a redundant pair. Binary prepared inputs are treated as discrete for mutual information. Scores describe associations in training and do not estimate model performance. The tree estimator is used exclusively to score inputs for selection.
+
+The answer and grouping columns cannot be sources. Suspected identifiers, post-event columns, confirmed historical answers, and detected target copies or mappings block the preview until removed or explicitly acknowledged. This training-only check also examines generated values and bounded pairs. It cannot establish where input data came from. Held-out rows only pass through transform. Future cross-validation must call build_feature_pipeline(spec) and fit a fresh instance in each training fold, with the saved grouping constraints respected by the split.
+
+PCA is explicitly enabled and supports a component count or a cumulative training variance share. PCA centers numerical inputs. It does not add scaling beyond the saved preprocessing rules, so review the relative scales of inputs before combining them. Dense-only operations are rejected above two million matrix cells. Pairwise correlation filtering accepts up to 256 prepared inputs. Feature artifacts include the unfitted spec, fitted pipeline, partition, exact source-column lineage, selected and removed features, scores, and preview. Defaults allow ten feature runs per dataset and 12 MB per run. The source worksheet and earlier phase artifacts are not modified by feature runs. The API exposes JSON and does not deserialize uploaded executable artifacts.
+
+| Method | Path beneath /api/datasets/{dataset_id}/versions/{version_id}/features |
+|---|---|
+| GET | /recommendations?preparation_id=... |
+| POST | Base path to create an approved preview |
+| GET | Base path to list previews |
+| GET | /{run_id} to retrieve a preview |
+| DELETE | /{run_id} to delete its artifacts |
+
+For Excel use the sheet query parameter. The React route is /workspace/data/:datasetId/versions/:versionId/features. The service uses the existing single-process local workspace lock and origin protections.

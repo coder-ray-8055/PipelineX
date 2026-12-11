@@ -13,7 +13,7 @@ export function Docs() {
     <h2>Start with your goal</h2><p>Explore a spreadsheet to understand what it contains, predict a number such as next month’s sales, or predict a category such as whether a message is spam.</p>
     <h2>The planned workflow</h2><ol>{journey.map(([name, description]) => <li key={name}><strong>{name}.</strong> {description}</li>)}</ol>
     <h2>What is available today?</h2><p>Try the workspace setup to choose your goal, describe your data, and decide whether you want guidance. The workspace can save those choices in your browser. Then upload a CSV or XLSX file to inspect your original records and review computed findings.</p>
-    <h2>What comes next?</h2><p>You can preview and approve data improvements, restore earlier versions, and download a worksheet. You can explore any version and download charts. Preparing data for predictions is planned for Phase 5. Building models, understanding predictions, and downloading results are planned for later releases.</p>
+    <h2>What comes next?</h2><p>You can preview and approve data improvements, restore earlier versions, and download a worksheet. You can explore any version and download charts. You can prepare inputs for predictions using a separate set of records to learn the preparation rules. Building models, understanding predictions, and downloading results are planned for later releases.</p>
     <details><summary>Technical details and examples</summary><p>Predicting a number is called regression. Predicting a category is called classification. The column you want to predict is often called the target. Advanced model settings and performance measures will appear in later releases.</p></details>
     <Link className="button primary" to="/workspace">Try the workspace <ArrowRight size={17}/></Link>
   </Article>
@@ -42,8 +42,3 @@ export function Diagnostics() {
   }, [])
   return <Article title="Developer diagnostics" lead="Local API connectivity check."><p role="status">{status}</p><Link to="/">Return home</Link></Article>
 }
-
-
-
-
-

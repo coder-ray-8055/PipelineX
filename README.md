@@ -100,3 +100,23 @@ Choose Explore your data from the spreadsheet overview to open the original work
 View what stands out, select a recommended chart, or make a custom one. Open Technical Details for statistical measures, relationship methods, and chart settings. Expand the chart values table for exact displayed values and keyboard access. Download PNG or SVG from the active chart.
 
 Upload examples/sample-sales.csv to follow the workflow. The original file has 12 records, two records with missing values, and revenue values from 100 to 1,500. Confirming a prediction column blocks full-worksheet comparisons involving that column. Phase 5 will add tools to prepare data for predictions after splitting.
+
+## Prepare for predictions
+
+From the worksheet overview, choose Prepare for predictions. Use the original sheet, or an eligible saved version from its cleaning history. Choose the answer column, predict a number or a category, and confirm. Select a held-out share and review your input columns. Open an input's settings to override how it is filled, encoded, or scaled. The preview shows the actual split and prepared rows.
+
+Original data mode starts from the uploaded worksheet. Already clean mode and custom mode can use a saved version whose history only renames or reorders columns. Custom mode opens input settings by default. A version with global fills, clipping, removed rows, or other data changes will ask you to use the original instead. This does not establish the safety of work performed before upload.
+
+Preparation creates a private preview and a reusable specification in the dataset's storage directory. The preview does not train or evaluate a prediction model. If you reach the preview limit, remove an older preview from the worksheet version where it was created.
+
+### Review dates, categories, and unusual answers
+
+Raw date and time columns are usually better left out during preparation. A date-like header is flagged in the input list. If a differently named column looks like a date in the training records, the preview asks you to exclude it or explicitly treat it as categories. Calendar features belong to a later phase.
+
+Category formatting is optional. You can trim surrounding spaces or change capitalization. Leave these settings off when the distinctions matter. Wide one-hot encoding requires acknowledgment before fitting. You can also leave the column out or use numbered categories. A training-only warning flags unusually extreme numerical answers for review. It leaves those answers unchanged.
+
+## Engineer inputs
+
+Create a preparation preview, then choose Engineer inputs. Review the training-only suggestions and add a date part, nonnegative log transformation, numerical range, or explicit interaction. Select any input filtering or optional PCA settings, approve the plan, and create the preview. Expand the selection reasons, training and held-out rows, and Technical Details to inspect what changed. Individual inputs are retained unless you choose selection or PCA. Possible answer copies require review before proceeding.
+
+For a quick example, upload examples/sample-sales.csv, set revenue as the numerical answer, and save a preparation preview. In Engineer inputs, add the check_date suggestion and choose day using the year-first format. Try setting minimum variation to 0 to exclude constant prepared inputs. Leave PCA off to keep individual input names, or explicitly choose two components to inspect the training variance summary. The earliest Phase 5 previews are reconstructed from their saved preparation settings and checked for compatibility. If reconstruction fails, save a new preparation preview.

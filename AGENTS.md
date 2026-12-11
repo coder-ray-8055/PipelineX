@@ -33,3 +33,7 @@ Future model preparation must fit learned rules after splitting, on training dat
 ## Descriptive exploration
 
 Keep exploration read-only and bind all chart data, downloads, and caches to the chosen worksheet version and settings. Keep analysis descriptive. Prevent full-dataset comparisons involving confirmed prediction columns or historical names for those columns. Never use descriptive measures or deferred cleaning rules as fitted preprocessing. Changing the workflow goal does not make previously explored or cleaned data safe for training.
+
+## Prediction preparation
+
+Audit the entire worksheet lineage before splitting. Only original data and lineage containing column renames, reordering, or unfitted deferred rules may enter Phase 5. This allowlist does not establish that a workbook prepared outside PipelineX is safe. Treat a saved fitted preview as a local diagnostic and rebuild the unfitted pipeline from its specification for each future cross-validation fold.

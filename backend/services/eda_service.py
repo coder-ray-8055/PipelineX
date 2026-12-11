@@ -11,6 +11,7 @@ from backend.engines.eda.charts import Explorer, chart_id
 from backend.schemas.eda import ChartConfig, Settings
 
 from . import version_service as versions
+from .preprocessing_service import confirmed_targets
 from .dataset_service import LOCK, read_json, write_json
 
 ENGINE = "4.0.0"
@@ -25,9 +26,10 @@ LIMITS = {
 }
 
 
-def protected_columns(state):
+def protected_columns(state, additional=()):
     """Conservatively protect confirmed targets and their renamed historical aliases."""
     protected = {state["target"]} if state["target"] else set()
+    protected.update(additional)
     protected.update(item["target"] for item in state["versions"].values() if item["target"])
     protected.update(event["target"] for event in state["history"] if event.get("target"))
     pairs = [pair for item in state["versions"].values()
@@ -44,7 +46,7 @@ def context(dataset_id, version_id, sheet):
     folder, info, selected, original, _, state = scope
     if version_id != original and version_id not in state["versions"]:
         raise DatasetError("This dataset version was not found.", 404)
-    policy = protected_columns(state)
+    policy = protected_columns(state, confirmed_targets(scope))
     return scope, folder / "eda", info, selected, policy
 
 
@@ -143,5 +145,3 @@ def download(dataset_id, version_id, sheet, analysis_id, chart_id, kind):
         if len(result) > 5_000_000:
             raise DatasetError("The rendered chart is too large to download.", 413)
         return result
-
-

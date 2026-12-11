@@ -30,3 +30,13 @@
 - Added descriptive numerical, category, relationship, group, missing-information, and time summaries with sample and uncertainty disclosures.
 - Added bounded private analysis caching and PNG/SVG chart exports using the same measured data.
 - Enforced prediction-column protection for current and historical versions and invalidated stale cache access.
+
+### Phase 5
+
+- Added prediction preparation with target confirmation, reproducible holdouts, group-aware separation, and training-only numerical and categorical transformations.
+- Added worksheet lineage audits, reviewed input recommendations, and separate unfitted specifications and private fitted previews.
+
+### Phase 6
+
+- Added training-only feature suggestions, date and numerical derivation, configurable statistical or tree-based selection, and optional PCA.
+- Added version-scoped feature engineering previews, exact preparation split reuse, source lineage, and separately stored unfitted specifications and fitted artifacts.
