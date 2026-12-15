@@ -15,6 +15,10 @@ from backend.api.cleaning import CleaningBodyLimit, router as cleaning_router
 from backend.api.eda import router as eda_router
 from backend.api.preprocessing import router as preprocessing_router
 from backend.api.features import router as features_router
+from backend.api.automl import router as automl_router
+from backend.api.optimization import router as optimization_router
+from backend.api.evaluation import router as evaluation_router
+from backend.api.explanations import router as explanations_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger("pipelinex.api")
@@ -75,3 +79,7 @@ app.include_router(cleaning_router)
 app.include_router(eda_router)
 app.include_router(preprocessing_router)
 app.include_router(features_router)
+app.include_router(automl_router)
+app.include_router(optimization_router)
+app.include_router(evaluation_router)
+app.include_router(explanations_router)

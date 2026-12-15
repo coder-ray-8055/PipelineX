@@ -3,13 +3,60 @@
 **Intelligent Data Science & Machine Learning Automation Platform**  
 *From raw data to intelligent models.*
 
-PipelineX is planned as an open-source platform for transparent, reproducible data science and machine learning workflows. The workspace supports local spreadsheet upload, a data overview, and a column explorer.
+PipelineX is an open-source platform for transparent, reproducible data science and machine learning workflows. Its local workspace takes you from spreadsheet upload and review through model comparison, held-out evaluation, and explanations.
+
+![Development progress: 68.75% complete](https://img.shields.io/badge/development_progress-68.75%25_complete-6366F1)
+
+## Project Development Status
+
+| Milestone | Status |
+|---|---|
+| **Latest Completed Phase** | **Phase 10 — Explainable AI** |
+| **Completed Phases** | **11/16** (Phase 0 through Phase 10) |
+| **Overall Progress** | **68.75%** |
+| **Next Phase** | **Phase 11 — Pipeline Orchestrator and Visual Builder** |
+| **Remaining Phases** | **5** |
+| **Last Updated** | December 15, 2026 |
+| **Development Status** | Active Development |
+
+Phase numbering starts at zero, so completing Phase 10 brings the completed phase count to 11.
+
+### Development roadmap checklist
+
+- [x] Phase 0 — Project Foundation
+- [x] Phase 1 — Modern Website UI
+- [x] Phase 2 — Data Intelligence
+- [x] Phase 3 — Smart Cleaning
+- [x] Phase 4 — AutoEDA
+- [x] Phase 5 — Intelligent Preprocessing Engine
+- [x] Phase 6 — Feature Engineering Engine
+- [x] Phase 7 — AutoML Engine
+- [x] Phase 8 — Hyperparameter Optimization
+- [x] Phase 9 — Model Evaluation Engine
+- [x] Phase 10 — Explainable AI
+- [ ] Phase 11 — Pipeline Orchestrator and Visual Builder
+- [ ] Phase 12 — Export and prediction engine
+- [ ] Phase 13 — Database, authentication, and experiment tracking
+- [ ] Phase 14 — AI assistant and background job processing
+- [ ] Phase 15 — Testing, security, optimization, and deployment
+
+### What works today
+
+- **Data workspace** — Upload CSV or XLSX, inspect original records, review cleaning changes, and explore worksheet versions with charts.
+- **Model preparation** — Split related records together. Fit preprocessing, feature engineering, feature selection, and optional PCA within training folds.
+- **AutoML and optimization** — Compare classification baselines, logistic regression, and random forest classifiers, or regression baselines, ridge regression, and random forest regressors. Use bounded grid or seeded randomized search for supported estimators.
+- **Evaluation** — Confirm a fitted model and inspect its original held-out predictions, classification or regression metrics, and development-score gap. Reused holdouts are labeled exploratory.
+- **Explainability** — Use global rankings and local signed contributions from Linear SHAP or Tree SHAP on original training records. PCA explanations remain at the component level.
+
+The React and Vite frontend calls a FastAPI and Pydantic backend. Pandas, NumPy, SciPy, OpenPyXL, Matplotlib, scikit-learn, Joblib, and **SHAP 0.54.1** support the local workflow. The interface uses Tailwind CSS, Motion, and Recharts. The project runs as a modular monolith with private local artifacts. The local workspace has no authentication or per-user isolation. Model comparisons and explanations are resource-bounded, and feature contributions describe model behavior without establishing causation.
+
+**Checkpoint verification** — 133 backend tests and 18 frontend tests passed (**151 total**), along with the production build, Python and npm dependency checks, and Git diff validation. Classification and regression workflows were also verified in the browser during Phase 10.
 
 ## Local development
 
 ### Prerequisites
 
-- Python 3.11 or newer (Phase 2 was verified with Python 3.13.7)
+- Python 3.13.7 was verified for the Phase 10 stack.
 - Node.js 20.19+ or 22.12+
 - npm and Git
 
@@ -99,7 +146,7 @@ Choose Explore your data from the spreadsheet overview to open the original work
 
 View what stands out, select a recommended chart, or make a custom one. Open Technical Details for statistical measures, relationship methods, and chart settings. Expand the chart values table for exact displayed values and keyboard access. Download PNG or SVG from the active chart.
 
-Upload examples/sample-sales.csv to follow the workflow. The original file has 12 records, two records with missing values, and revenue values from 100 to 1,500. Confirming a prediction column blocks full-worksheet comparisons involving that column. Phase 5 will add tools to prepare data for predictions after splitting.
+Upload examples/sample-sales.csv to follow the workflow. The original file has 12 records, two records with missing values, and revenue values from 100 to 1,500. Confirming a prediction column blocks full-worksheet comparisons involving that column. Choose Prepare for predictions to split the records before fitting transformations.
 
 ## Prepare for predictions
 
@@ -111,7 +158,7 @@ Preparation creates a private preview and a reusable specification in the datase
 
 ### Review dates, categories, and unusual answers
 
-Raw date and time columns are usually better left out during preparation. A date-like header is flagged in the input list. If a differently named column looks like a date in the training records, the preview asks you to exclude it or explicitly treat it as categories. Calendar features belong to a later phase.
+Raw date and time columns are usually better left out during preparation. A date-like header is flagged in the input list. If a differently named column looks like a date in the training records, the preview asks you to exclude it or explicitly treat it as categories. Use Engineer inputs to add calendar features.
 
 Category formatting is optional. You can trim surrounding spaces or change capitalization. Leave these settings off when the distinctions matter. Wide one-hot encoding requires acknowledgment before fitting. You can also leave the column out or use numbered categories. A training-only warning flags unusually extreme numerical answers for review. It leaves those answers unchanged.
 
@@ -119,4 +166,28 @@ Category formatting is optional. You can trim surrounding spaces or change capit
 
 Create a preparation preview, then choose Engineer inputs. Review the training-only suggestions and add a date part, nonnegative log transformation, numerical range, or explicit interaction. Select any input filtering or optional PCA settings, approve the plan, and create the preview. Expand the selection reasons, training and held-out rows, and Technical Details to inspect what changed. Individual inputs are retained unless you choose selection or PCA. Possible answer copies require review before proceeding.
 
-For a quick example, upload examples/sample-sales.csv, set revenue as the numerical answer, and save a preparation preview. In Engineer inputs, add the check_date suggestion and choose day using the year-first format. Try setting minimum variation to 0 to exclude constant prepared inputs. Leave PCA off to keep individual input names, or explicitly choose two components to inspect the training variance summary. The earliest Phase 5 previews are reconstructed from their saved preparation settings and checked for compatibility. If reconstruction fails, save a new preparation preview.
+For a quick example, upload examples/sample-sales.csv, set revenue as the numerical answer, and save a preparation preview. In Engineer inputs, add the check_date suggestion and choose day using the year-first format. Try setting minimum variation to 0 to exclude constant prepared inputs. Leave PCA off to keep individual input names, or explicitly choose two components to inspect the training variance summary. A preview must have its exact saved split. If that split is missing, save a new preparation preview.
+
+## Build and compare baseline models
+
+Open a saved preparation or engineered feature preview and choose **Build a model**. Choose a simple reference, linear model, random forest, or a combination, then choose two to five validation folds. Each fold reserves a different part of the training records for a practice check. Related records stay together, and every candidate uses the same folds.
+
+For categories, higher balanced accuracy is better. For numbers, lower average absolute error is better. A candidate must finish every fold to be ranked. If the simple reference leads, the workspace says so. Close or reload the page and reopen the comparison from **Saved comparisons**. Only a successfully refitted and verified pipeline is stored as a usable model. Independent evaluation on the held-out records belongs to Phase 9.
+
+## Optimize a model
+
+Open a saved model comparison and choose **Optimize model**. Choose a linear model or random forest that finished all its validation folds. Grid search tries every selected combination, and randomized search tries a repeatable sample without repeats. The screen shows the estimated number of fits, including the original score check and final refit.
+
+Check the baseline and best trial side by side. An optimized pipeline is saved separately only after a successful refit and reload check. If the search reaches the two-minute deadline, completed trials remain available and no fitted optimized pipeline is published. Open a saved search to review trial scores and settings. Remove its saved searches before removing the source comparison. The held-out records remain reserved for Phase 9.
+
+## Check a final model
+
+Open an eligible saved baseline or optimized result and choose **Evaluate model**. Confirm the fitted model and, for a two-category model, the answer category of interest. PipelineX then uses the model as fitted on the original held-out records. Older models without the original evaluation manifests are still available in their original workflows. Create a fresh preparation and fitted model to evaluate them.
+
+Open **Saved evaluations** to revisit the same report. Evaluating another model or changing the category of interest on overlapping records requires acknowledgement and marks the result exploratory. Deleting a report leaves the holdout use recorded until you delete the dataset. PipelineX can only track evaluations performed here on this stored dataset.
+
+## Understand a fitted model
+
+Choose **Understand this model** from a saved baseline, optimization, or evaluation result. Choose **What the model uses** for a ranking across training records, or **Why this prediction?** for one original training record. For classification, choose the answer category to explain. Logistic regression contributions use log-odds or a decision score. Random forest classifier contributions use probability. A separate predicted probability is shown for individual classification explanations.
+
+The workspace uses the exact original training set for the reference and explained records. It groups encoded features, keeps interactions separate, and explains PCA at the component level. Use the exact contribution tables to inspect the transformed inputs. Explanations describe the fitted model on the selected sample and reference distribution. They do not establish causation.

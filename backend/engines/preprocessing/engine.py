@@ -39,7 +39,7 @@ def recommendations(columns, deferred):
     return ideas
 
 
-def valid_labels(frame, plan):
+def valid_labels(frame, plan, *, evaluation=False):
     target = frame[plan.target]
     missing = target.isna() | target.map(lambda value: isinstance(value, str) and not value.strip())
     if missing.any() and not plan.exclude_missing_target:
@@ -51,9 +51,9 @@ def valid_labels(frame, plan):
             raise DatasetError("Predicting a number requires a readable number for every remaining answer.")
     else:
         labels = selected[plan.target].map(token).to_numpy(dtype=str)
-        if not 2 <= len(set(labels)) <= 100:
+        if not evaluation and not 2 <= len(set(labels)) <= 100:
             raise DatasetError("Predicting a category requires between 2 and 100 distinct answers.")
-    if len(set(labels)) < 2:
+    if not evaluation and len(set(labels)) < 2:
         raise DatasetError("The answer needs at least two different values.")
     return selected, labels, int(missing.sum())
 

@@ -24,6 +24,7 @@ export default function PreparationResults({ report, remove, busy }) {
   return <section className="data-panel">
     <h2>Your preparation preview</h2>
     <Link className="button primary" to={'/workspace/data/'+report.dataset_id+'/versions/'+report.version_id+'/features?'+new URLSearchParams({preparation:report.id,...(report.sheet?{sheet:report.sheet}:{})})}>Engineer inputs</Link>
+    {' '}<Link className="button" to={'/workspace/data/'+report.dataset_id+'/versions/'+report.version_id+'/automl?'+new URLSearchParams({preparation:report.id,...(report.sheet?{sheet:report.sheet}:{})})}>Build a model</Link>
     <p>{report.filename}{report.sheet ? ' · ' + report.sheet : ''}. Preparing {report.spec.target} as a {report.spec.task === 'classification' ? 'category' : 'number'}.</p>
     <dl className="data-facts"><div><dt>Training records</dt><dd>{split.train_rows}</dd></div><div><dt>Held-out records</dt><dd>{split.test_rows}</dd></div>
       <div><dt>Prepared inputs</dt><dd>{report.feature_count}</dd></div><div><dt>Actual test share</dt><dd>{(split.actual_test_fraction * 100).toFixed(1)}%</dd></div></dl>

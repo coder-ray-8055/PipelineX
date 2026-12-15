@@ -105,4 +105,43 @@ Phase 5 delivered training-only preparation.
 - Verified 77 backend tests, 13 frontend tests, the production build, pip check, and npm dependency tree. No dependencies were added.
 - Browser verified a 21-record synthetic worksheet through saved preparation, approved date extraction, variance filtering, PCA, and reloading the saved feature preview. Input counts were 2 before engineering, 5 after preparation, 3 after selection, and 1 after PCA. There was no page overflow at 320, 390, or 1440 CSS pixels and no browser warnings or errors.
 
-Phase 7 requires explicit approval.
+## Phase 7 — AutoML Engine
+
+**Status: Complete**
+
+- Added fixed dummy, linear, and random forest candidates for classification and regression. Shared validation folds preserve related groups and the exact Phase 5 holdout.
+- Each fold rebuilds preparation and optional feature engineering from unfitted specifications. Failed candidates are unranked. A leading pipeline is saved only after full training refit and a successful local serialization round trip.
+- Added the version-scoped Build a model workspace, fold-score bars, development-score explanations, and saved comparison retrieval and removal.
+- Final verification passed 96 backend tests, 15 frontend tests, the production build, Python and npm dependency checks, and `git diff --check`.
+- In browser tests on a separate 64-row synthetic worksheet, ridge regression led with validation MAE 0.0070134. The simple classification reference led with 50.00% validation balanced accuracy after feature engineering. A saved result reopened after reload, and the results fit at 390 and 1440 CSS pixels. Deletion was verified through API integration.
+
+## Phase 8 — Hyperparameter Optimization
+
+**Status: Complete**
+
+- Added bounded grid and randomized search for saved linear and random forest candidates. Search reuses the exact AutoML development folds and replays the original score before tuning.
+- Added training-only identity verification on new AutoML runs, a spawned worker with a 120-second deadline, and separate verified optimized pipeline artifacts.
+- The browser completed regression grid search and classification randomized search on separate synthetic worksheets. Regression development MAE fell to 0.000047166, and classification balanced accuracy rose from 95.83% to 97.92%. Reopening a saved search worked after refresh, and the results fit at 390 and 1440 CSS pixels.
+- Final verification passed 107 backend tests, 16 frontend tests, the production build, dependency checks, and `git diff --check`. Automated tests covered worker termination, source deletion, and artifact lifecycle.
+
+## Phase 9 — Model Evaluation
+
+**Status: Complete**
+
+- Added predict-only evaluation of attested baseline and optimized pipelines. The exact held-out partition, model checksum, training fingerprint, and selected settings are verified before loading the fitted model.
+- Added classification and regression reports, paginated record predictions, saved report reopening, and a persistent exposure ledger. Overlapping holdouts require acknowledgement and appear as exploratory.
+- Browser verification used separate synthetic datasets. The classification baseline reached 100% balanced accuracy on 16 held-out records, and the optimized regression model reached held-out MAE 0.000034967 on 16 records. Saved reopening and desktop/mobile chart layouts passed.
+- Final verification passed 120 backend tests, 17 frontend tests, the production build, Python and npm dependency checks, and `git diff --check`. The Windows optimization worker now publishes immutable numbered checkpoints.
+
+## Phase 10 — Explainable AI
+
+**Status: Complete**
+
+- Added global and local training-only explanations for attested baseline and optimized models with SHAP 0.54.1. Ridge and logistic regression use independent Linear SHAP. Forests use interventional Tree SHAP. Fixed dummy models report input-independent outputs.
+- Added fitted input lineage, signed grouping, PCA component loadings, and additivity validation for every explained record. Cached reports preserve the exact model identity and reference and explanation samples.
+- Browser verification passed for a baseline forest classifier and optimized ridge regression. Each global explanation used all 48 training records in its fixture. The classifier local explanation reconstructed probability 0 for the selected category, and optimized ridge reconstructed 14.00005919 in target units. Report reopening and 390 px and 1440 px layout checks passed.
+- Verified Windows and Python 3.13.7 compatibility without changing existing scientific-library pins. Final verification passed 133 backend tests, 18 frontend tests, the production build, Python and npm dependency checks, and Git diff validation.
+
+PipelineX has completed 11 of 16 phases (68.75%). Phase 11 requires explicit approval.
+
+Update the README Project Development Status section at each verified development checkpoint so it reflects the latest completed phase.

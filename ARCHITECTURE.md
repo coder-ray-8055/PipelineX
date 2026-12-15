@@ -1,5 +1,7 @@
 # Architecture
 
+Current checkpoint — Phase 10 Explainable AI is complete. PipelineX has completed **11/16 phases (68.75%)**. Phase 11, Pipeline Orchestrator and Visual Builder, is next.
+
 ## Phase 0 runtime
 
 ```text
@@ -156,3 +158,85 @@ PCA is explicitly enabled and supports a component count or a cumulative trainin
 | DELETE | /{run_id} to delete its artifacts |
 
 For Excel use the sheet query parameter. The React route is /workspace/data/:datasetId/versions/:versionId/features. The service uses the existing single-process local workspace lock and origin protections.
+
+## Phase 7 AutoML Engine
+
+The version-scoped service checks the worksheet lineage, preparation, optional engineered run, and exact saved partition. It projects the saved training rows before validating answer values or passing data to the model engine. The spreadsheet reader may parse the whole sheet to resolve the version and record IDs. Holdout values and answers are never supplied to recommendation, fitting, ranking, scoring, or prediction code in Phase 7.
+
+The comparison engine builds one deterministic fold schedule. Independent classification uses StratifiedKFold and independent regression uses KFold. Saved duplicate or related groups use StratifiedGroupKFold or GroupKFold. A proposed schedule must keep groups together and include all classes on both sides of each classification fold. Infeasible schedules require different settings.
+
+Each candidate fits a fresh composite pipeline per fold. The pipeline combines raw derivation and proxy checks, Phase 5 preparation, optional Phase 6 selection and PCA, and a fixed estimator. Phase 6 risk acknowledgements are not carried forward as permission to train on flagged inputs. The engine ranks only completed candidates by mean balanced accuracy or positive mean absolute error, with candidate ID order resolving ties. Standard deviation describes variation across folds. Development scores are used for selection. Phase 9 owns independent held-out evaluation.
+
+The leader is refitted on the original training partition. Its private run directory contains the specification, exact validation record assignments, training groups, candidate parameters, scores, fit durations, dependency versions, fitted lineage, and selection rationale. The complete fitted pipeline is published only after its own local Joblib round trip reproduces predictions on training rows. No upload or route deserializes a user-provided pickle. The existing dataset deletion lifecycle removes its runs.
+
+Training runs in a FastAPI worker thread outside the dataset storage lock. One comparison per process runs at a time. Limits are three candidates, two to five folds, 10,000 training rows, 500,000 raw training cells, ten saved runs per dataset, 16 MB per run, and the existing feature matrix limits. Forests use 32 trees of depth at most ten with one worker, and the engine caps native training threads through scikit-learn's installed threadpoolctl dependency. The request stays open until the comparison is saved. There is no background queue.
+
+| Method | Path beneath `/api/datasets/{dataset_id}/versions/{version_id}/automl` |
+|---|---|
+| POST | Base path to compare selected fixed candidates with a saved preparation and optional engineered run |
+| GET | Base path to list comparisons |
+| GET | `/{run_id}` retrieves scores, fold assignments, and artifact status |
+| DELETE | `/{run_id}` removes that comparison and its private artifact |
+
+Use the existing `sheet` query parameter for Excel. The React route uses the same worksheet version and accepts `preparation` and optional `feature` query parameters.
+
+## Phase 8 Hyperparameter Optimization
+
+Optimization starts from a version-scoped completed linear or forest candidate. New AutoML runs save a SHA-256 fingerprint over the ordered development record IDs, typed original cell values and answers, group assignments, schema, and unfitted source specifications. Legacy runs still require identical source specifications, dependency versions, exact fold and group validation, and baseline score replay. The result distinguishes replay from a verified original fingerprint. Missing, changed, or incompatible sources require a fresh AutoML comparison.
+
+Before fitting, the engine validates parameter types and allowed values and enumerates the bounded search. Grid search tries the entire selected grid. Seeded randomized search samples distinct combinations without replacement. Logistic regression varies regularization and optional balanced class weights. Ridge varies regularization with the existing LSQR solver. Random forests vary tree count (16, 32, 64), depth (4, 7, 10), minimum split size (2, 5, 10), minimum leaf size (1, 2, 4), maximum features (square root, base-two logarithm, or all), and optional balanced weights for classification.
+
+The engine uses the original validation record IDs, proves complete validation coverage and group isolation, and checks classification coverage on both sides. Every original score and trial is computed with fresh fold-local pipelines via the Phase 7 training helper. Replay matches use relative tolerance 1e-8 and absolute tolerance 1e-9. Only complete trials are ranked. Ties use canonical parameter order. Positive improvement is tuned minus baseline for balanced accuracy and baseline minus tuned for MAE. These development scores select settings and may overstate independent performance. Phase 9 owns held-out evaluation.
+
+The fit estimate is (trials + 1) × folds + 1. Effective trial limits for 2, 3, 4, and 5 folds are 12, 12, 12, and 10. The 60-fit cap includes replay and refit. Phase 8 shares the process-local Phase 7 training lock. A Windows-compatible spawned worker performs training with one native thread and one estimator worker. The parent enforces the 120-second deadline, terminates and reaps the child, and removes staging files. It reads atomic checkpoint reports to retain completed trials and identify an interrupted trial. Optimization does not hold the shared dataset lock during training.
+
+A run revalidates its sources before publication. A source AutoML run with saved optimization children cannot be deleted until the children are removed. Deleting a dataset removes all of its artifacts. Optimization stages the full pipeline, verifies its own Joblib round trip on training rows, and atomically publishes the result below the source run. Only a clean worker completion can publish a fitted pipeline. Run metadata includes parameter settings, fit estimates, durations, folds, dependencies, fingerprint, lineage, and comparison status. Limits are ten saved optimization runs per dataset and 16 MB per run. The local HTTP request remains open while training runs.
+
+| Method | Path beneath `/api/datasets/{dataset_id}/versions/{version_id}/automl/{source_id}/optimization` |
+|---|---|
+| GET | `/options` returns available models, parameter values, and fit limits |
+| POST | Base path creates a grid or randomized search |
+| GET | Base path lists runs, and `/{run_id}` retrieves trial details |
+| DELETE | `/{run_id}` removes the run and its fitted artifact |
+
+## Phase 9 Model Evaluation
+
+New preparations write a versioned manifest that binds the exact partition, including the ordered record IDs and groups, to a canonical SHA-256 digest of the held-out worksheet values, types, column order, and target. At training publication, a separate model manifest binds the complete pipeline checksum, training fingerprint, preparation and engineering references, source specification, recorded classes, estimator parameters, dependencies, and run metadata. Legacy files are preserved without retroactive attestation.
+
+The evaluation service resolves the model from private dataset storage. It verifies the preparation, training projection, holdout projection, exact dependency versions, and original pipeline checksum before loading a bounded in-memory file snapshot. Hashing checks consistency with internally published private artifacts. It does not authenticate arbitrary files outside the trusted local storage boundary. The engine receives the held-out input frame without its answer column. It uses the selected pipeline's predict and, when supported and within bounds, predict_proba methods. It verifies learned state stays unchanged and never writes the fitted artifact.
+
+Classification uses the fitted class ordering for the confusion matrix, probabilities, and log loss. Undefined ratios are null. Macro averages omit undefined classes, and weighted averages renormalize over the support of classes with defined metrics. Balanced accuracy is average recall across classes represented in the holdout. An incomplete class set suppresses the development gap. Binary curve metrics use the confirmed positive class. Multiclass ROC AUC and average precision use one-vs-rest and a macro average when all classes are represented. Curves without both outcomes are unavailable. Regression preserves negative R² and reports null for constant targets or fewer than two records. Residual is actual minus predicted. Positive gaps indicate worse held-out performance, measured in percentage points for balanced accuracy or original units for MAE.
+
+The ledger matches original row IDs across all attested structural worksheet versions and preparations within the same dataset and sheet. Confirmation fixes the model checksum, manifest, partition, class setting, and protocol version. Execution rechecks exposure and requires explicit acknowledgement for reuse. One active operation uses the shared training slot, and the prior result remains available independently of that slot. Filesystem locks protect confirmation, lookup, and commit. Reports are visible only after the exposure entry is atomically saved. Deletion leaves a tombstone with minimal scope and row IDs. Failed work before publication releases the process-local lock without recording exposure. A saved exposure cannot be reverted by removing its report. The ledger cannot detect external use or separately uploaded copies.
+
+Limits are 10,000 held-out rows, 100 classes, 500,000 probability cells, 1,000 displayed scatter points, 500 displayed points per curve, ten saved reports per dataset, and 20 MB per report. Probability limits are checked before calling the model. Metrics use all held-out rows. Predictions are stored privately and paginated. Dataset deletion removes the ledger and reports. Deleting a baseline or optimized artifact referenced by a saved report is blocked until the report is removed.
+
+| Method | Path beneath `/api/datasets/{dataset_id}/versions/{version_id}/evaluations` |
+|---|---|
+| GET | `/options` lists eligible fitted artifacts and overlap counts |
+| POST | `/confirmations` locks the selected model and evaluation settings |
+| POST | Base path evaluates a confirmed model or returns the saved report |
+| GET | Base path lists reports, and `/{report_id}` opens a report |
+| GET | `/{report_id}/predictions` pages original record IDs and predictions |
+| DELETE | `/{report_id}` removes its report and retains holdout exposure |
+
+## Phase 10 Explainable AI
+
+The service reuses evaluation's model and training provenance checks, stops before projecting the held-out partition, and rejects a requested record outside the original attested training IDs. It checks the original bytes before passing a private model snapshot to a Windows-compatible spawned worker. The worker uses only the fitted pipeline, transforms the two training samples, and checks that the fitted state is unchanged. It reuses the shared training slot and the existing worker termination mechanism. The fit artifact and exposure ledger are untouched.
+
+SHAP 0.54.1 was tested on Windows 11 and Python 3.13.7 with NumPy 2.3.5, SciPy 1.18.1, scikit-learn 1.7.2, and Pandas 2.3.3. Its direct dependencies in this environment include slicer 0.0.8, tqdm 4.70.1, cloudpickle 3.1.3, and packaging 26.4 alongside the existing scientific stack. Current project pins were retained.
+
+Independent Linear SHAP uses the prepared training reference. The engine independently checks each contribution against coefficient times the difference between the prepared value and its reference mean. Ridge uses original target units. For binary logistic regression, the score for the first class has the opposite sign to the fitted decision function. Multiclass uses the requested class's decision score. Probabilities are separate outputs. Interventional Tree SHAP is verified against the actual forest regression prediction or the selected probability column for classification. Fixed dummy models show an input-independent reference and no feature ranking. Randomized dummy strategies are unavailable.
+
+The engine checks output shapes, finite values, probability normalization, fitted input order, and additivity on every explained row. Reconstruction uses relative tolerance 1e-6 and absolute tolerance 1e-8 for log-odds and decision scores or 1e-7 for target units and probability. Global importance is mean absolute contribution across explained rows. Source groups first sum signed per-row contributions and then take the absolute mean for global summaries. Interactions appear once. PCA attribution stays at the component level, and fitted loadings are separate technical context.
+
+Sampling is uniform without replacement in source order, with the recorded model seed for reference rows and the following seed for global explanation rows. Limits are 64 reference records, 128 global records, 512 estimator inputs, 100,000 combined prepared cells including intermediate inputs, and two million intermediate class-output cells. The worker uses one native thread and a 45-second deadline. Reports store no background matrix, use full numerical precision, and cap storage at ten reports per dataset and 8 MB per report. The UI initially shows up to 20 contributions and reconciles local omissions as Other inputs.
+
+Cache identity includes the artifact and manifest, training fingerprint, exact sample record IDs, selected class and scope, algorithm version, and dependency versions. Publication rechecks the source and atomically moves the verified report into private dataset storage. Source model deletion requires removing saved explanations first. Dataset deletion removes the reports. Legacy runs must be recreated from an attested preparation and fitted model for Phase 10.
+
+| Method | Path beneath `/api/datasets/{dataset_id}/versions/{version_id}/explanations` |
+|---|---|
+| GET | `/options` lists eligible fitted models, and a selected model's paginated original training IDs |
+| POST | Base path generates or reopens a global or training-record explanation |
+| GET | Base path lists reports, and `/{report_id}` opens a verified saved explanation |
+| DELETE | `/{report_id}` removes its saved report |

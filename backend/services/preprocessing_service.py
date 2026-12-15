@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 import joblib
+from . import evaluation_provenance
 
 from backend.core.config import limit
 from backend.engines.data_intelligence.loader import DatasetError
@@ -106,9 +107,11 @@ def create(dataset_id, version_id, sheet, plan: PreparationPlan):
             datasets.write_json(staged / "spec.json", {"engine_version": 1, "dataset_id": dataset_id,
                 "worksheet": context[2], "version_id": version_id, "plan": plan.model_dump(), "audit": audit})
             datasets.write_json(staged / "preview.json", report)
-            datasets.write_json(staged / "partition.json", {
+            saved_partition = {
                 key: partition[key].tolist() for key in ("train_indices", "test_indices", "groups")
-            } | {"method": result["split"]["method"]})
+            } | {"method": result["split"]["method"]}
+            datasets.write_json(staged / "partition.json", saved_partition)
+            evaluation_provenance.bind_preparation(staged, report, frame, saved_partition)
             joblib.dump({"pipeline": fitted, "partition": partition}, staged / "fitted.joblib", compress=3)
             if sum(p.stat().st_size for p in staged.iterdir()) > MAX_ARTIFACT_BYTES:
                 raise DatasetError("This preview is too large to save. Use fewer inputs or a smaller worksheet.", 413)

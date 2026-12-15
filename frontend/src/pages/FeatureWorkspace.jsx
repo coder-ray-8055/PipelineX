@@ -32,6 +32,7 @@ function Rows({ title, data }) {
 function Results({ result, heading }) {
   return <section className="data-panel" aria-labelledby="engineered-preview-heading">
     <h2 ref={heading} tabIndex={-1} id="engineered-preview-heading">Your engineered inputs</h2>
+    <Link className="button" to={'/workspace/data/'+result.dataset_id+'/versions/'+result.version_id+'/automl?'+new URLSearchParams({preparation:result.preparation_id,feature:result.id,...(result.sheet?{sheet:result.sheet}:{})})}>Build a model</Link>
     <dl className="data-facts">{[['Before',result.before_count],['After preparation',result.prepared_count],
       ['After selection',result.selected_count],['Final inputs',result.final_count]].map(([label,count]) =>
       <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>

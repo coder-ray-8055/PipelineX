@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Checkpoint — Phase 10 Explainable AI is complete, bringing PipelineX to **11/16 phases (68.75%)**. Phase 11, Pipeline Orchestrator and Visual Builder, is next.
+
 - Established the Phase 0 React/Vite and FastAPI project foundation.
 - Added a temporary frontend-to-backend health connectivity indicator.
 - Documented architecture, design tokens, roadmap, environment, and local commands.
@@ -40,3 +42,22 @@
 
 - Added training-only feature suggestions, date and numerical derivation, configurable statistical or tree-based selection, and optional PCA.
 - Added version-scoped feature engineering previews, exact preparation split reuse, source lineage, and separately stored unfitted specifications and fitted artifacts.
+
+### Phase 7
+
+- Added fixed baseline model comparison for classification and regression with reusable, group-aware validation folds.
+- Added fold-local fitting, private verified model artifacts, and a version-scoped workspace for comparison scores and saved runs. The held-out partition remains reserved for independent evaluation.
+
+### Phase 8
+
+- Added bounded grid and randomized optimization on the exact saved AutoML folds, with baseline replay and a training-data fingerprint for new comparisons.
+- Added a deadline-enforced optimization worker, separate verified model artifacts, and a responsive workspace for trial scores and saved searches.
+
+### Phase 9
+
+- Added predict-only evaluation for attested baseline and optimized models, with classification and regression metrics and original-record predictions.
+- Added final model confirmation, original artifact and partition verification, and a private exposure ledger that retains history after report deletion.
+
+### Phase 10
+
+- Added verified, training-only global and local explanations for attested baseline and optimized models. Linear and Tree SHAP, input-independent dummy summaries, and fitted lineage are available with saved report history.
