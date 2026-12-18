@@ -1,6 +1,6 @@
 # Architecture
 
-Current checkpoint — Phase 10 Explainable AI is complete. PipelineX has completed **11/16 phases (68.75%)**. Phase 11, Pipeline Orchestrator and Visual Builder, is next.
+Phase 12, Prediction and Export Engine, is complete. PipelineX has completed **13 of 16 phases (81.25%)**. Phase 13 requires approval.
 
 ## Phase 0 runtime
 
@@ -240,3 +240,29 @@ Cache identity includes the artifact and manifest, training fingerprint, exact s
 | POST | Base path generates or reopens a global or training-record explanation |
 | GET | Base path lists reports, and `/{report_id}` opens a verified saved explanation |
 | DELETE | `/{report_id}` removes its saved report |
+
+
+## Phase 11 Pipeline Orchestrator and Visual Builder
+
+Workflow definitions bind one worksheet version to typed stage dependencies. The API validates the graph, creates an immutable execution snapshot, and records each attempt before dispatching the corresponding engine. Semantic fingerprints exclude canvas coordinates. Changes stale affected descendants while independent branches keep their valid results.
+
+The browser sends one stage at a time. A page exit stops further dispatch. The server can finish the stage already dispatched and persist its receipt. Resume reads receipts and skips completed stages. An ambiguous fit blocks automatic reruns until the user checks and attaches a verified result. The existing ML execution slot and stage-specific leakage checks still govern model fitting.
+
+Cleaning uses the existing preview and approval contract. Evaluation still requires explicit holdout confirmation in its standalone workspace. The builder returns only reports whose worksheet and fitted model provenance match the connected model. Explanation controls retrieve the exact model classes and eligible training records from the explanation service.
+
+Each dataset allows up to 20 saved workflow definitions and 40 execution journals. Removing a workflow definition frees a definition slot and retains its journals for duplicate-fit protection. At the run limit, reopen an existing run or work in a separate dataset workspace. Re-uploading previously evaluated data does not make its holdout independent again.
+
+
+## Phase 12 Prediction and Export Engine
+
+The prediction service resolves a baseline or optimized model with the existing evaluation training-provenance and verified-artifact checks. The input contract is generated from fitted raw derivation dependencies, fitted preprocessing rules, the attested training specification, and observed training input types. It excludes answers and group columns. A single record or approved batch is converted to an ordered object-valued frame and passed to the complete fitted pipeline in a spawned worker. Learned state is checked before and after prediction. The worker uses one native thread and shares the existing model execution slot.
+
+A bounded batch preview rejects duplicate or unexpected headers before normalization, records the exact file SHA-256, schema and model identities, validation settings and original rows, and requires explicit approval. CSV columns with ambiguous typed categories require a selected original type for the column. Mixed representations can be submitted in separate compatible batches. Previously unseen categories use the saved encoder behavior. Classification probabilities preserve the exact fitted class order and are unavailable when unsupported or beyond the probability limit. Prediction never executes held-out evaluation or writes an exposure entry.
+
+Private result and export metadata are checksum-bound and published atomically. Request IDs bind to exact input and model identities before execution. Deleted result receipts are retained without input rows. Model removal is blocked while saved predictions, batch previews or exports reference it. Deleting a prediction or export removes its downloadable result and leaves a minimal receipt. Workflow history referencing a removed output becomes stale. The dataset lifecycle removes its private artifacts.
+
+The default configurable limits are 10,000 batch records, 500,000 raw cells, 10 MB uploads, 500,000 probability cells, 20 predictions, 10 previews, 10 exports, 20 MB prediction results, 32 MB model ZIPs, 1,000 retained request identities per result kind and a 45-second worker deadline. See .env.example. A process crash may leave temporary files, while ordinary failures clean staging files. The local single-user security boundary remains in force.
+
+Exports contain the original model Joblib bytes, a verified input schema, training specification, model parameters, feature lineage, checksums, exact training and required runtime dependency versions, and hashes of the compatible PipelineX engine and schema source files. The current checkpoint includes uncommitted work. The source hashes identify the compatible source requirements independently of the last Git commit. An isolated fresh process reloads the ZIP model and compares predictions with the original on a small training-only fixture. The export contains no raw training or held-out dataset files. Learned model state and category vocabularies may still reveal training-derived information. Joblib can execute code on load and must be trusted. Custom transformers require compatible PipelineX source and Python dependencies. Standalone portability and ONNX export are outside this phase.
+
+The version-scoped API uses /predictions/options, /predictions/schema, /predictions/template, /predictions/single, /predictions/batch/preview, /predictions/batch, /predictions/batch/previews, /predictions/{id}/preview, /predictions/{id}/download and prediction history GET/DELETE. Model export uses /exports/options, /exports, /exports/{id} and /exports/{id}/download. The React routes are /workspace/data/:datasetId/versions/:versionId/predictions and /exports. Optional visual builder prediction and export stages accept only scoped artifact references and approval settings. Raw prediction records stay in private prediction storage.

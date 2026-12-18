@@ -19,6 +19,8 @@ from backend.api.automl import router as automl_router
 from backend.api.optimization import router as optimization_router
 from backend.api.evaluation import router as evaluation_router
 from backend.api.explanations import router as explanations_router
+from backend.api.pipelines import router as pipelines_router
+from backend.api.predictions import router as predictions_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger("pipelinex.api")
@@ -54,7 +56,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 @app.middleware("http")
 async def restrict_cross_origin_writes(request: Request, call_next):
     origin = request.headers.get("origin")
-    if (request.url.path.startswith("/api/datasets") and request.method in {"POST", "DELETE"}
+    if (request.url.path.startswith("/api/datasets") and request.method in {"POST", "PATCH", "DELETE"}
             and origin is not None and origin not in local_cors_origins()):
         return JSONResponse({"detail": "Open PipelineX from the configured local address."}, status_code=403)
     return await call_next(request)
@@ -64,7 +66,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=local_cors_origins(),
     allow_credentials=False,
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Accept", "Content-Type"],
 )
 
@@ -83,3 +85,5 @@ app.include_router(automl_router)
 app.include_router(optimization_router)
 app.include_router(evaluation_router)
 app.include_router(explanations_router)
+app.include_router(pipelines_router)
+app.include_router(predictions_router)

@@ -2,7 +2,22 @@
 
 ## Unreleased
 
-Checkpoint — Phase 10 Explainable AI is complete, bringing PipelineX to **11/16 phases (68.75%)**. Phase 11, Pipeline Orchestrator and Visual Builder, is next.
+Phase 12 is complete, bringing PipelineX to **13 of 16 phases (81.25%)**.
+
+### Phase 12
+
+- Added single-record and approved batch prediction using the exact verified fitted pipeline.
+- Added model-specific input templates, typed category validation, prediction history and safe CSV result exports.
+- Added verified fitted model ZIP packages with source and dependency compatibility metadata.
+- Integrated prediction and export stages into the visual workflow and retained immutable model provenance.
+- Verified 150 backend and 24 frontend tests, production build and real desktop and mobile prediction workflows.
+
+### Phase 11
+
+- Added saved, version-scoped visual workflows with React Flow, keyboard-accessible stage controls and a native canvas fallback.
+- Added journaled execution, targeted invalidation and recovery that preserves fitted artifacts.
+- Added guided stage settings, exact cleaning-preview approval, compatible held-out report selection, and training-only Global and Local SHAP controls.
+- Verified 141 backend and 23 frontend tests, the production build and representative desktop and mobile workflows.
 
 - Established the Phase 0 React/Vite and FastAPI project foundation.
 - Added a temporary frontend-to-backend health connectivity indicator.

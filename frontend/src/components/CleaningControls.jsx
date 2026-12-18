@@ -65,7 +65,7 @@ export function OperationEditor({ entry, index, total, names, choices, predictio
       <button className="button" type="button" disabled={entry.replacements.length >= 100} onClick={() => change('replacements', [...entry.replacements, { source: { type: 'text', text: '' }, value: { type: 'text', text: '' } }])}>Add a value mapping</button>
     </div>}
     <div className="clean-inline">
-      <button className="button" type="button" onClick={onPreview}>Preview just this improvement</button>
+      {onPreview && <button className="button" type="button" onClick={onPreview}>Preview just this improvement</button>}
       <button className="button" type="button" disabled={index === 0} onClick={() => onMove(-1)}>Move earlier</button>
       <button className="button" type="button" disabled={index + 1 === total} onClick={() => onMove(1)}>Move later</button>
       <button className="button" type="button" onClick={onRemove}>Skip improvement</button>

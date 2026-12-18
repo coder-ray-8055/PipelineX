@@ -178,6 +178,8 @@ export default function EvaluationWorkspace() {
       </fieldset>
       <button className="button primary" disabled={Boolean(busy)||!selection}>Evaluate held-out records</button>
     </form> : !busy && <p>No eligible fitted model. Create a fresh preparation and fitted model with evaluation provenance.</p>}
+    {model && <div className="clean-inline"><Link className="button" to={'/workspace/data/'+datasetId+'/versions/'+versionId+'/predictions?'+new URLSearchParams({auto:model.auto_id,opt:model.optimization_id ?? '',...(sheet ? {sheet} : {})})}>Make predictions</Link>
+      <Link className="button" to={'/workspace/data/'+datasetId+'/versions/'+versionId+'/exports?'+new URLSearchParams({auto:model.auto_id,opt:model.optimization_id ?? '',...(sheet ? {sheet} : {})})}>Download trained model</Link></div>}
     {report && <Results report={report} page={page} pageOffset={offset=>action('Loading predictions…',async()=>
       setPage(await datasetRequest(path('/'+report.id+'/predictions',{offset}))))}/>}
     <section className="data-panel"><h2>Saved evaluations</h2>

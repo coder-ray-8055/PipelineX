@@ -3,23 +3,23 @@
 **Intelligent Data Science & Machine Learning Automation Platform**  
 *From raw data to intelligent models.*
 
-PipelineX is an open-source platform for transparent, reproducible data science and machine learning workflows. Its local workspace takes you from spreadsheet upload and review through model comparison, held-out evaluation, and explanations.
+PipelineX is an open-source platform for transparent, reproducible data science and machine learning workflows. Its local workspace takes you from spreadsheet upload and review through model comparison, held-out evaluation, explanations, predictions on new records, and fitted model exports.
 
-![Development progress: 68.75% complete](https://img.shields.io/badge/development_progress-68.75%25_complete-6366F1)
+![Development progress: 81.25% complete](https://img.shields.io/badge/development_progress-81.25%25_complete-6366F1)
 
 ## Project Development Status
 
 | Milestone | Status |
 |---|---|
-| **Latest Completed Phase** | **Phase 10 — Explainable AI** |
-| **Completed Phases** | **11/16** (Phase 0 through Phase 10) |
-| **Overall Progress** | **68.75%** |
-| **Next Phase** | **Phase 11 — Pipeline Orchestrator and Visual Builder** |
-| **Remaining Phases** | **5** |
-| **Last Updated** | December 15, 2026 |
+| **Latest Completed Phase** | **Phase 12 — Export and Prediction Engine** |
+| **Completed Phases** | **13/16** (Phase 0 through Phase 12) |
+| **Overall Progress** | **81.25%** |
+| **Next Phase** | **Phase 13 — Database, authentication, and experiment tracking** |
+| **Remaining Phases** | **3** |
+| **Last Updated** | December 18, 2026 |
 | **Development Status** | Active Development |
 
-Phase numbering starts at zero, so completing Phase 10 brings the completed phase count to 11.
+Phase numbering starts at zero, so completing Phase 12 brings the completed phase count to 13.
 
 ### Development roadmap checklist
 
@@ -34,8 +34,8 @@ Phase numbering starts at zero, so completing Phase 10 brings the completed phas
 - [x] Phase 8 — Hyperparameter Optimization
 - [x] Phase 9 — Model Evaluation Engine
 - [x] Phase 10 — Explainable AI
-- [ ] Phase 11 — Pipeline Orchestrator and Visual Builder
-- [ ] Phase 12 — Export and prediction engine
+- [x] Phase 11 — Pipeline Orchestrator and Visual Builder
+- [x] Phase 12 — Export and prediction engine
 - [ ] Phase 13 — Database, authentication, and experiment tracking
 - [ ] Phase 14 — AI assistant and background job processing
 - [ ] Phase 15 — Testing, security, optimization, and deployment
@@ -47,10 +47,11 @@ Phase numbering starts at zero, so completing Phase 10 brings the completed phas
 - **AutoML and optimization** — Compare classification baselines, logistic regression, and random forest classifiers, or regression baselines, ridge regression, and random forest regressors. Use bounded grid or seeded randomized search for supported estimators.
 - **Evaluation** — Confirm a fitted model and inspect its original held-out predictions, classification or regression metrics, and development-score gap. Reused holdouts are labeled exploratory.
 - **Explainability** — Use global rankings and local signed contributions from Linear SHAP or Tree SHAP on original training records. PCA explanations remain at the component level.
+- **Prediction and export** — Select an attested fitted model, enter new records or validate a CSV batch, then download measured predictions or a verified model ZIP. The ZIP includes fitted transformations, a schema, source requirements and dependency versions. Use Joblib only with trusted artifacts in a compatible PipelineX environment.
 
 The React and Vite frontend calls a FastAPI and Pydantic backend. Pandas, NumPy, SciPy, OpenPyXL, Matplotlib, scikit-learn, Joblib, and **SHAP 0.54.1** support the local workflow. The interface uses Tailwind CSS, Motion, and Recharts. The project runs as a modular monolith with private local artifacts. The local workspace has no authentication or per-user isolation. Model comparisons and explanations are resource-bounded, and feature contributions describe model behavior without establishing causation.
 
-**Checkpoint verification** — 133 backend tests and 18 frontend tests passed (**151 total**), along with the production build, Python and npm dependency checks, and Git diff validation. Classification and regression workflows were also verified in the browser during Phase 10.
+**Checkpoint verification** — 150 backend tests and 24 frontend tests passed (**174 total**), along with the production build, Python and npm dependency checks, and Git diff validation. Browser verification covered all four baseline and optimized classification and regression model categories, single predictions, approved CSV batches, model ZIP downloads, and prediction and export stages in the visual builder.
 
 ## Local development
 

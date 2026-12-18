@@ -25,8 +25,8 @@ class CleaningBodyLimit:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "")
-        if not (scope["type"] == "http" and scope.get("method") == "POST"
-                and path.startswith("/api/datasets/") and ("/cleaning/" in path or path.endswith("/restore") or "/eda" in path or path.endswith(("/preprocessing", "/features")))):
+        if not (scope["type"] == "http" and scope.get("method") in {"POST", "PATCH"}
+                and path.startswith("/api/datasets/") and ("/cleaning/" in path or path.endswith("/restore") or "/eda" in path or "/pipelines" in path or path.endswith(("/preprocessing", "/features", "/predictions/single", "/predictions/batch", "/exports")))):
             await self.app(scope, receive, send)
             return
         body = bytearray()

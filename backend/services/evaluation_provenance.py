@@ -47,3 +47,8 @@ def protect_source(folder, key, value):
         record = datasets.read_json(path,"Explanation history is unavailable.")
         if record["report"]["selection"].get(key)==value:
             raise DatasetError("Remove the saved explanation before removing its model.",409)
+    for kind in ("predictions", "exports", "prediction-previews"):
+        for path in (folder/kind).glob("*.json"):
+            record = datasets.read_json(path,"Prediction or export history is unavailable.")
+            if record["report"]["selection"].get(key)==value:
+                raise DatasetError("Remove the saved prediction, batch preview or export before removing its source model.",409)

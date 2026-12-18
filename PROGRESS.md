@@ -142,6 +142,23 @@ Phase 5 delivered training-only preparation.
 - Browser verification passed for a baseline forest classifier and optimized ridge regression. Each global explanation used all 48 training records in its fixture. The classifier local explanation reconstructed probability 0 for the selected category, and optimized ridge reconstructed 14.00005919 in target units. Report reopening and 390 px and 1440 px layout checks passed.
 - Verified Windows and Python 3.13.7 compatibility without changing existing scientific-library pins. Final verification passed 133 backend tests, 18 frontend tests, the production build, Python and npm dependency checks, and Git diff validation.
 
-PipelineX has completed 11 of 16 phases (68.75%). Phase 11 requires explicit approval.
+## Phase 11 — Pipeline Orchestrator and Visual Builder
+
+Complete. The workflow builder uses React Flow with keyboard-accessible list controls and a native canvas fallback. Saved runs pin an exact graph revision and worksheet, validate artifact provenance and resume one stage at a time. Guided controls cover cleaning approval, input columns, feature derivation, model comparison and tuning, held-out report attachment, and training-only explanations.
+
+Verified 141 backend and 23 frontend tests, the production build, dependency checks and Git diff validation. Browser checks included direct approved cleaning, canvas interactions, desktop and mobile ML workflows, report selection, and resuming after refresh with a fitted model already saved. An ambiguous fitting outcome was covered by the backend integration suite.
+
+## Phase 12 — Prediction and Export Engine
+
+**Status: Complete**
+
+- Added verified predict-only individual and CSV batch inference for baseline and optimized classification and regression pipelines. Dynamic inputs include fitted feature derivation dependencies, explicit typed category conversion, missing-value handling, and exact probability ordering.
+- Added checksum-bound batch approval, request identity receipts, private prediction history, paginated results and formula-safe CSV export.
+- Added complete fitted model ZIP export with exact bytes, lineage, input schema, source requirements and dependency metadata. Verified reload equivalence in a fresh worker using training-only records.
+- Integrated prediction and export stages with the React Flow builder, preserving the native canvas fallback. Browser runs generated and reused compatible prediction and export artifacts.
+- Browser verification observed baseline regression 157.996593215, optimized regression 157.999965931, baseline classification large, and optimized classification small with 99.13% fitted probability. The generated CSV preserved both input records in order. The verified ZIP downloaded successfully. Desktop and mobile document widths had no horizontal overflow.
+- Verified 150 backend tests, 24 frontend tests, the production build, dependency checks and Git diff validation. The final targeted regression and classification tests additionally passed after finite-input error handling was added.
+
+PipelineX has completed **13 of 16 phases (81.25%)**. Phase 13 requires explicit approval.
 
 Update the README Project Development Status section at each verified development checkpoint so it reflects the latest completed phase.

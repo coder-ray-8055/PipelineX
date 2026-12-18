@@ -91,6 +91,7 @@ export default function DatasetOverview({ profile, page, onPage, busy, goal, hea
   return <>
     <h1 tabIndex={-1} ref={headingRef}>Here's what we found.</h1>
     <p className="section-lead">{profile.dataset.filename}{profile.dataset.sheet ? ' · ' + profile.dataset.sheet : ''}</p>
+    <Link className="button" to={'/workspace/data'+root+'/pipelines?'+query}>Build a workflow</Link>
     <Facts entries={[
       ['Records', profile.rows], ['Columns', profile.column_count],
       ['Missing information', profile.missing_cells + ' entries (' + profile.missing_percent + '%)'],
