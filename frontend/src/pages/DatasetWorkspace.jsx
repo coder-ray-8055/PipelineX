@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Upload, ArrowRight } from 'lucide-react'
 import DatasetOverview from '../components/DatasetOverview'
 import { datasetRequest } from '../services/datasets'
@@ -23,6 +23,10 @@ function currentGoal(state) {
 
 export default function DatasetWorkspace() {
   const { state } = useLocation()
+  const [params] = useSearchParams()
+  const explicitProject = params.get('project')
+  const explicitDataset = params.get('dataset')
+  const project = explicitProject || sessionStorage.getItem('pipelinex.activeProject')
   const goal = currentGoal(state)
   const [limits, setLimits] = useState(null)
   const [file, setFile] = useState(null)
@@ -47,12 +51,17 @@ export default function DatasetWorkspace() {
   useEffect(() => {
     const controller = new AbortController()
     let id
-    try { id = window.sessionStorage.getItem(activeDatasetKey) } catch { return }
+    try {
+      if (explicitProject) sessionStorage.setItem('pipelinex.activeProject',explicitProject)
+      id = explicitDataset || (!explicitProject && window.sessionStorage.getItem(activeDatasetKey))
+      if (explicitProject && !explicitDataset) rememberDataset(null)
+    } catch { return }
     if (!id) return
     async function restore() {
       setBusy('Opening your saved workspace…')
       try {
         const item = await datasetRequest('/' + id, { signal: controller.signal })
+        rememberDataset(item.id)
         setDataset(item)
         setSheet(item.sheet || '')
         const saved = await datasetRequest('/' + id + '/profile', { signal: controller.signal })
@@ -67,7 +76,7 @@ export default function DatasetWorkspace() {
     }
     restore()
     return () => controller.abort()
-  }, [])
+  }, [explicitProject, explicitDataset])
 
   useEffect(() => {
     if (profile) overview.current.focus()
@@ -105,7 +114,7 @@ export default function DatasetWorkspace() {
     return run('Uploading your file…', async () => {
       const body = new FormData()
       body.append('file', file)
-      const uploaded = await datasetRequest('', { method: 'POST', body })
+      const uploaded = await datasetRequest('?project_id=' + encodeURIComponent(project), { method: 'POST', body })
       rememberDataset(uploaded.id)
       setDataset(uploaded)
       setSheet(uploaded.sheet || '')
@@ -126,6 +135,7 @@ export default function DatasetWorkspace() {
     })
   }
 
+  if (!project && !dataset) return <section className="shell workspace"><h1>Choose a project</h1><Link className="button primary" to="/projects">My projects</Link></section>
   return <section className={'shell workspace data-workspace' + (profile ? ' overview' : '')}>
     <p className="eyebrow">Understand your data</p>
     {busy && <p className="notice" role="status">{busy}</p>}
@@ -152,7 +162,7 @@ export default function DatasetWorkspace() {
     </select></label>}
     {dataset && (!profile || (dataset.sheets.length > 1 && sheet !== profile.dataset.sheet)) && <button className="button primary" disabled={Boolean(busy) || (dataset.sheets.length > 1 && !sheet)}
       onClick={() => run('Analyzing your spreadsheet…', () => analyze(dataset, sheet))}>{error ? 'Retry analysis' : 'Analyze worksheet'}</button>}
-    <div className="workspace-actions"><Link className="button" to="/workspace">Back to setup</Link>
+    <div className="workspace-actions"><Link className="button" to={project ? '/workspace?project='+project : '/workspace'}>Back to setup</Link>
       {dataset && !confirmDelete && <button className="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(true)}>Remove saved dataset</button>}</div>
     {confirmDelete && <div className="data-panel"><p>Remove the local copy and its saved analysis? The file on your computer will stay where it is.</p>
       <div className="workspace-actions"><button className="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(false)}>Keep file</button>

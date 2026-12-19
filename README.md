@@ -5,21 +5,21 @@
 
 PipelineX is an open-source platform for transparent, reproducible data science and machine learning workflows. Its local workspace takes you from spreadsheet upload and review through model comparison, held-out evaluation, explanations, predictions on new records, and fitted model exports.
 
-![Development progress: 81.25% complete](https://img.shields.io/badge/development_progress-81.25%25_complete-6366F1)
+![Development progress: 87.5% complete](https://img.shields.io/badge/development_progress-87.5%25_complete-6366F1)
 
 ## Project Development Status
 
 | Milestone | Status |
 |---|---|
-| **Latest Completed Phase** | **Phase 12 — Export and Prediction Engine** |
-| **Completed Phases** | **13/16** (Phase 0 through Phase 12) |
-| **Overall Progress** | **81.25%** |
-| **Next Phase** | **Phase 13 — Database, authentication, and experiment tracking** |
-| **Remaining Phases** | **3** |
-| **Last Updated** | December 18, 2026 |
+| **Latest Completed Phase** | **Phase 13 — Database, authentication, and experiment tracking** |
+| **Completed Phases** | **14/16** (Phase 0 through Phase 13) |
+| **Overall Progress** | **87.5%** |
+| **Next Phase** | **Phase 14 — AI assistant and background job processing** |
+| **Remaining Phases** | **2** |
+| **Last Updated** | December 19, 2026 |
 | **Development Status** | Active Development |
 
-Phase numbering starts at zero, so completing Phase 12 brings the completed phase count to 13.
+Phase numbering starts at zero, so completing Phase 13 brings the completed phase count to 14.
 
 ### Development roadmap checklist
 
@@ -36,7 +36,7 @@ Phase numbering starts at zero, so completing Phase 12 brings the completed phas
 - [x] Phase 10 — Explainable AI
 - [x] Phase 11 — Pipeline Orchestrator and Visual Builder
 - [x] Phase 12 — Export and prediction engine
-- [ ] Phase 13 — Database, authentication, and experiment tracking
+- [x] Phase 13 — Database, authentication, and experiment tracking
 - [ ] Phase 14 — AI assistant and background job processing
 - [ ] Phase 15 — Testing, security, optimization, and deployment
 
@@ -49,9 +49,9 @@ Phase numbering starts at zero, so completing Phase 12 brings the completed phas
 - **Explainability** — Use global rankings and local signed contributions from Linear SHAP or Tree SHAP on original training records. PCA explanations remain at the component level.
 - **Prediction and export** — Select an attested fitted model, enter new records or validate a CSV batch, then download measured predictions or a verified model ZIP. The ZIP includes fitted transformations, a schema, source requirements and dependency versions. Use Joblib only with trusted artifacts in a compatible PipelineX environment.
 
-The React and Vite frontend calls a FastAPI and Pydantic backend. Pandas, NumPy, SciPy, OpenPyXL, Matplotlib, scikit-learn, Joblib, and **SHAP 0.54.1** support the local workflow. The interface uses Tailwind CSS, Motion, and Recharts. The project runs as a modular monolith with private local artifacts. The local workspace has no authentication or per-user isolation. Model comparisons and explanations are resource-bounded, and feature contributions describe model behavior without establishing causation.
+The React and Vite frontend calls a FastAPI and Pydantic backend. Pandas, NumPy, SciPy, OpenPyXL, Matplotlib, scikit-learn, Joblib, and **SHAP 0.54.1** support the local workflow. The interface uses Tailwind CSS, Motion, and Recharts. The project runs as a modular monolith with private local artifacts. MongoDB stores account, project, operation and experiment metadata. Private spreadsheet and fitted model files remain on the local server. Model comparisons and explanations are resource-bounded, and feature contributions describe model behavior without establishing causation.
 
-**Checkpoint verification** — 150 backend tests and 24 frontend tests passed (**174 total**), along with the production build, Python and npm dependency checks, and Git diff validation. Browser verification covered all four baseline and optimized classification and regression model categories, single predictions, approved CSV batches, model ZIP downloads, and prediction and export stages in the visual builder.
+**Checkpoint verification** — 160 backend tests and 25 frontend tests passed (**185 total**), along with the production build, Python and npm dependency checks, and Git diff validation. Real MongoDB replica-set transactions were tested. Browser checks included account creation, project upload, two model comparisons, reopening after an API restart, prediction, verified ZIP download, logout, cross-account denial and project removal.
 
 ## Local development
 
@@ -60,17 +60,33 @@ The React and Vite frontend calls a FastAPI and Pydantic backend. Pandas, NumPy,
 - Python 3.13.7 was verified for the Phase 10 stack.
 - Node.js 20.19+ or 22.12+
 - npm and Git
+- MongoDB 8.2 and mongosh with a transaction-capable replica set (8.2.6 verified)
 
 ### Configure and run
 
-From the repository root, in PowerShell:
+From the repository root, start your dedicated local replica set if it is not already running. The database directory is ignored by Git. Do this in a separate terminal.
 
 ```powershell
-Copy-Item .env.example .env
+New-Item -ItemType Directory -Force storage/database/phase13
+& "C:/Program Files/MongoDB/Server/8.2/bin/mongod.exe" --dbpath storage/database/phase13 --port 27028 --bind_ip 127.0.0.1 --replSet pipelinex13
+```
+
+Initialize the replica set once in another terminal for a newly created database directory. Existing initialized sets should skip initialization.
+
+```powershell
+mongosh --port 27028 --eval 'rs.initiate({_id:"pipelinex13",members:[{_id:0,host:"127.0.0.1:27028"}]})'
+mongosh --port 27028 --eval "db.adminCommand({hello:1}).isWritablePrimary"
+```
+
+Configure the API from the repository root in PowerShell. Create `.env` only if it does not already exist.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 python -m venv backend/.venv
 backend/.venv/Scripts/Activate.ps1
 python -m pip install -r backend/requirements.txt
-python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
+$env:PIPELINEX_LOCAL_HTTP="1"
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 In a second terminal at the repository root:
@@ -81,7 +97,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. The development-only route /dev/diagnostics checks the API from the browser.
+Open http://127.0.0.1:5173 and register an account, then create a project. Use the same hostname for the API and frontend so the session cookie is available. The development-only route /dev/diagnostics checks the API from the browser.
 
 ### Verify
 
@@ -108,6 +124,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [PROGRESS.
 | Route | Purpose |
 |---|---|
 | / | Home with Features and How it works anchors |
+| /login, /register | Account access |
+| /account | Password change and sign out |
+| /projects, /projects/:projectId | Create, reopen, edit and remove projects |
+| /projects/:projectId/experiments | Review and compare experiments |
+| /projects/:projectId/experiments/:experimentId | Inspect experiment and artifact references |
 | /workspace | Three-step setup and review |
 | /workspace/data | Upload, select a worksheet, and inspect findings |
 | /docs | Plain-language project guide |
@@ -129,7 +150,7 @@ Defaults are 25 MB per file, 100,000 records, 150 columns, 1 million cells, and 
 
 The overview keeps descriptive analysis beside the original file. Open Technical Details to see parser information, numerical summaries, and score weights. Remove saved dataset deletes the server copy and report. The original file on your computer stays in place.
 
-Use the default loopback address and a single Uvicorn process. This local prototype has no authentication or per-user isolation. See [Architecture](ARCHITECTURE.md) for API routes, methods, and storage behavior.
+Use the default loopback address and a single Uvicorn process. The authenticated workspace enforces single-owner projects. Keep MongoDB and the API on loopback for local development. See [Architecture](ARCHITECTURE.md) for API routes, methods, and storage behavior.
 
 ## Improve your data
 
@@ -192,3 +213,20 @@ Open **Saved evaluations** to revisit the same report. Evaluating another model 
 Choose **Understand this model** from a saved baseline, optimization, or evaluation result. Choose **What the model uses** for a ranking across training records, or **Why this prediction?** for one original training record. For classification, choose the answer category to explain. Logistic regression contributions use log-odds or a decision score. Random forest classifier contributions use probability. A separate predicted probability is shown for individual classification explanations.
 
 The workspace uses the exact original training set for the reference and explained records. It groups encoded features, keeps interactions separate, and explains PCA at the component level. Use the exact contribution tables to inspect the transformed inputs. Explanations describe the fitted model on the selected sample and reference distribution. They do not establish causation.
+
+
+## Accounts, projects and experiment records
+
+Create an account with an email and password of at least 12 characters. Create a project before uploading a spreadsheet, and reopen saved worksheets from the project. Account sessions use HttpOnly cookies and session-bound CSRF protection. The local development switch is explicit. Leave `PIPELINEX_LOCAL_HTTP=0` under HTTPS.
+
+The project records actual saved preparation, feature, model comparison, optimization, evaluation, explanation, prediction, export and workflow results. Comparison checks the recorded dataset, worksheet, task, target, preparation, training fingerprint, fold assignments, metric and evaluation context. Reopening saved work does not fit models.
+
+Private legacy files created before accounts were introduced are unassigned. To import an explicitly trusted dataset, stop the API first, obtain the owner, project and dataset identifiers from the local administrator, then run the following command with the intended identifiers.
+
+```powershell
+backend/.venv/Scripts/python.exe -m backend.services.legacy_import_service --owner <account-id> --project <project-id> --dataset <dataset-id> --confirm
+```
+
+Import preserves source bytes and checks recorded model manifests without loading pickle files. Failed integrity checks leave files quarantined. Remove a project only after confirming its spreadsheets and results should be deleted. The server blocks removal while operations are active and retains evaluation exposure metadata as deletion tombstones.
+
+The local limits are 50 projects, 50 datasets, a 500 MB private storage admission limit, 8 active operation reservations and 2,000 retained operation receipts per account. Existing per-engine limits still apply. Concurrent outputs can exceed the admission estimate within existing per-artifact bounds. Use one API process. A restart reconciles published metadata and incomplete deletion reservations without repeating computation. The isolated test suite creates dedicated `pipelinex13_test_*` databases on the configured replica set.

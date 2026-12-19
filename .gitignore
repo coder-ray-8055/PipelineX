@@ -19,6 +19,7 @@ venv/
 storage/datasets/
 storage/models/
 storage/exports/
+storage/database/
 *.joblib
 *.pkl
 

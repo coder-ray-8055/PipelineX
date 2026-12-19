@@ -8,9 +8,14 @@ from backend.main import app
 from backend.tests.test_data_intelligence import SAMPLE, workbook_bytes
 
 
-def request(method, path, *, body=b"", content_type=None, origin=b"http://127.0.0.1:5173", raw=False):
+AUTH_HEADERS = []
+PROJECT_ID = None
+
+
+def request(method, path, *, body=b"", content_type=None, origin=b"http://127.0.0.1:5173", raw=False, auth_headers=None):
     """Exercise FastAPI through ASGI, including real multipart parsing."""
     async def exchange():
+        from backend.tests import test_datasets_api as shared
         messages = []
         delivered = False
 
@@ -26,6 +31,7 @@ def request(method, path, *, body=b"", content_type=None, origin=b"http://127.0.
 
         address, _, query = path.partition("?")
         headers = [(b"origin", origin), (b"host", b"localhost:8000")]
+        headers.extend(shared.AUTH_HEADERS if auth_headers is None else auth_headers)
         if content_type:
             headers.append((b"content-type", content_type.encode()))
         scope = {"type": "http", "http_version": "1.1", "method": method, "path": address,
@@ -39,9 +45,10 @@ def request(method, path, *, body=b"", content_type=None, origin=b"http://127.0.
 
 
 def upload(name, payload):
+    from backend.tests import test_datasets_api as shared
     body = (f'--sample\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
             'Content-Type: application/octet-stream\r\n\r\n').encode() + payload + b'\r\n--sample--\r\n'
-    return request("POST", "/api/datasets", body=body, content_type="multipart/form-data; boundary=sample")
+    return request("POST", "/api/datasets?project_id="+str(shared.PROJECT_ID), body=body, content_type="multipart/form-data; boundary=sample")
 
 
 def profile(path, **options):

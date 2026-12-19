@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ArrowLeft, Check, Compass, Info } from 'lucide-react'
 import { steps, choiceLabel, readPreferences, storageKey } from './workspaceChoices'
 
 export default function Workspace() {
+  const [params] = useSearchParams()
+  const project = params.get('project')
   const [index, setIndex] = useState(0)
   const [choices, setChoices] = useState(() => {
     try { return readPreferences(window.localStorage) } catch { return {} }
@@ -63,9 +65,9 @@ export default function Workspace() {
       <h1 ref={heading} tabIndex={-1}><Check aria-hidden="true"/> Your workspace plan</h1>
       <p className="section-lead">{saved ? 'Your choices are saved in this browser.' : 'Your choices are available for this visit.'}</p>
       <dl className="summary">{steps.map(item => <div key={item.id}><dt>{item.title}</dt><dd>{choiceLabel(item, choices[item.id])}</dd></div>)}</dl>
-      <div className="workspace-actions"><button className="button" onClick={() => goTo(2)}><ArrowLeft size={16}/> Back</button><Link className="button primary" to="/workspace/data" state={{ goal: choices.goal }}>Upload your data <ArrowRight size={17}/></Link></div>
+      <div className="workspace-actions"><button className="button" onClick={() => goTo(2)}><ArrowLeft size={16}/> Back</button><Link className="button primary" to={project ? '/workspace/data?project='+project : '/projects'} state={{ goal: choices.goal }}>Upload your data <ArrowRight size={17}/></Link></div>
     </div>}
-    <p className="notice"><Info size={18}/> <span>After setup, upload a spreadsheet to see what it contains and check for problems. You can review and apply improvements before downloading a new version. Predictions will follow in later releases.</span></p>
+    <p className="notice"><Info size={18}/> <span>After setup, upload a spreadsheet to see what it contains and check for problems. You can review and apply improvements before downloading a new version. Prepare your data and build a model when you are ready.</span></p>
   </section>
 }
 

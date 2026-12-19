@@ -36,13 +36,13 @@ def read_json(path: Path, message: str) -> dict:
         raise DatasetError(message, 404) from None
 
 
-def upload(name: str, data: bytes, sheet: str | None = None) -> dict:
+def upload(name: str, data: bytes, sheet: str | None = None, *, dataset_id: str | None = None) -> dict:
     extension = loader.file_extension(name)
     if len(data) > config.UPLOAD_BYTES:
         raise DatasetError("This file exceeds the upload limit.", 413)
     with LOCK:
         frame, sheets, parser = loader.load(data, extension, sheet, discover=True)
-        dataset_id = uuid4().hex
+        dataset_id = dataset_id or uuid4().hex
         target = directory(dataset_id)
         metadata = {
             "id": dataset_id, "filename": name, "size_bytes": len(data), "sheets": sheets,

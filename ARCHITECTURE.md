@@ -1,6 +1,6 @@
 # Architecture
 
-Phase 12, Prediction and Export Engine, is complete. PipelineX has completed **13 of 16 phases (81.25%)**. Phase 13 requires approval.
+Phase 13, Database, Authentication and Experiment Tracking, is complete. PipelineX has completed **14 of 16 phases (87.5%)**. Phase 14 requires approval.
 
 ## Phase 0 runtime
 
@@ -266,3 +266,56 @@ The default configurable limits are 10,000 batch records, 500,000 raw cells, 10 
 Exports contain the original model Joblib bytes, a verified input schema, training specification, model parameters, feature lineage, checksums, exact training and required runtime dependency versions, and hashes of the compatible PipelineX engine and schema source files. The current checkpoint includes uncommitted work. The source hashes identify the compatible source requirements independently of the last Git commit. An isolated fresh process reloads the ZIP model and compares predictions with the original on a small training-only fixture. The export contains no raw training or held-out dataset files. Learned model state and category vocabularies may still reveal training-derived information. Joblib can execute code on load and must be trusted. Custom transformers require compatible PipelineX source and Python dependencies. Standalone portability and ONNX export are outside this phase.
 
 The version-scoped API uses /predictions/options, /predictions/schema, /predictions/template, /predictions/single, /predictions/batch/preview, /predictions/batch, /predictions/batch/previews, /predictions/{id}/preview, /predictions/{id}/download and prediction history GET/DELETE. Model export uses /exports/options, /exports, /exports/{id} and /exports/{id}/download. The React routes are /workspace/data/:datasetId/versions/:versionId/predictions and /exports. Optional visual builder prediction and export stages accept only scoped artifact references and approval settings. Raw prediction records stay in private prediction storage.
+
+
+## Phase 13 — Account and experiment persistence
+
+The application remains a single-process modular monolith. PyMongo connects to the dedicated MongoDB 8.2 replica set. A writable primary is required and private requests fail closed when the database is unavailable. Migrations are versioned and idempotent. MongoDB owns identity, ownership, project metadata, and operation receipts. Existing private filesystem artifacts remain authoritative for fitted bytes, data and detailed ML reports. The repository validates owner-qualified project/dataset reads using Pydantic schemas and MongoDB collection validators.
+
+### Collections and indexes
+
+| Collections | Purpose and indexes |
+|---|---|
+| users | Account identity, unique normalized email, Argon2id password hash |
+| sessions | Hashed opaque session identifiers, owner, CSRF hash, TTL expiration and user index |
+| rate_limits | Atomic authentication attempt counters and TTL expiration |
+| projects, datasets | Owner and project indexes, private resource lifecycle, source checksum |
+| operations | Owner/time and dataset/status indexes, durable request reservation and reconciliation evidence |
+| experiments, runs | Owner/project/time and dataset indexes, projected authoritative results |
+| metrics, artifacts | Owner/dataset and run indexes, measured metrics and server-internal identity/checksum references |
+| worksheet_versions, pipelines | Owner/dataset indexes, worksheet lineage and saved workflow revision |
+| migrations | Applied schema migration identifiers |
+
+### Authentication flow
+
+Argon2id uses a 19 MiB memory cost, two iterations and one lane. Opaque session tokens are generated from 32 cryptographic random bytes. Mongo stores SHA-256 token and CSRF hashes. Session validity is checked on every private request, with 24-hour absolute and two-hour idle expiry. Login rotates a prior cookie. Logout and password change revoke sessions. The host-scoped HttpOnly cookie uses SameSite=Strict and Secure by default. HTTP is an explicit local development option. React holds the CSRF token in memory and clears workspace preferences when accounts change or expire.
+
+### Ownership and endpoint inventory
+
+Public API paths are `/api/health`, POST `/api/auth/register` and POST `/api/auth/login`. All other `/api/*` routes require a valid session. Every private mutation requires an exact configured Origin and session-bound CSRF token. Parent resource authorization happens before endpoint dispatch. The existing scoped engines continue to validate child identifiers and artifact compatibility. Other-account resources return 404 without disclosing existence.
+
+| Scope | Protected paths and methods |
+|---|---|
+| Account | GET `/api/auth/me`, `/api/auth/csrf`; POST `/api/auth/logout`, `/api/auth/change-password` |
+| Projects | GET/POST `/api/projects`; GET/PATCH/DELETE `/api/projects/{project_id}`; GET `/api/projects/{project_id}/datasets` |
+| Experiments | GET `/api/projects/{project_id}/experiments`, `/operations`, `/{experiment_id}`; POST `/compare` |
+| Dataset | GET `/api/datasets/limits`; POST `/api/datasets?project_id=...`; GET/DELETE `/api/datasets/{dataset_id}` |
+| Profiling and cleaning | All dataset-scoped profile, preview, recommendations, cleaning preview/apply, worksheet versions, history, restore and download routes |
+| Exploration | All version-scoped EDA analysis, recommendations, chart retrieval and export routes |
+| Preparation and features | All version-scoped preprocessing and feature configuration, saved run and deletion routes |
+| AutoML and optimization | All version-scoped comparison, candidate, optimized run and artifact routes |
+| Evaluation and explanations | All version-scoped options, confirmations, reports, held-out predictions, SHAP and deletion routes |
+| Workflow | All dataset-scoped pipeline definitions, validation, compatible reports, run history and dispatch routes |
+| Prediction and export | All version-scoped options, schema, template, batch preview, single/batch, history, result/ZIP download and deletion routes |
+
+All dataset-scoped routes use a single authorization boundary before the existing handlers. Dataset creation additionally verifies the selected project. Dataset/project deletion uses owner-qualified transactions and blocks while related reservations are running.
+
+### Durability and lineage
+
+Reserve before any private dataset mutation in a short transaction keyed by a generated operation identity. Repeated identities are rejected, including after ambiguous outcomes. Heavy computation executes outside the database transaction and uses the original engine execution limits. Publish metadata from actual JSON receipts in a transaction under the existing filesystem lock. Saved model reports retain exact fold scores and training fingerprints, evaluation reports retain ledger identity, and explanation/prediction/export records retain their original report checksums and model provenance. Each projected record includes the original dataset digest, worksheet/version, source artifact identity and timestamp. Comparisons require matching source partition, training fingerprint, CV folds, metric and context. No held-out rows or new prediction inputs are copied into the experiment metadata.
+
+Uploads reserve the owner and expected original SHA-256 before writing the source. A startup reconciliation checks publication integrity, indexes existing receipts, marks ambiguous operations interrupted and resumes reserved deletions. It never calls a fitting or evaluation engine. Legacy imports require explicit local owner and project IDs, validate the original metadata and available model provenance, and preserve bytes on failure. Keep the API stopped during trusted local import. Evaluation exposure ledgers are retained in dataset deletion tombstones. Existing per-engine limits remain, with per-account admission, reservation and retained receipt caps.
+
+### Local deployment boundaries
+
+Run a single Uvicorn process with a dedicated loopback MongoDB replica set and private filesystem. Cross-account API authorization is enforced in this topology. Multi-process coordination, distributed jobs, HTTPS deployment verification, encryption at rest and production operational hardening remain future work.

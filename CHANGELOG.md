@@ -2,7 +2,15 @@
 
 ## Unreleased
 
-Phase 12 is complete, bringing PipelineX to **13 of 16 phases (81.25%)**.
+Phase 13 is complete, bringing PipelineX to **14 of 16 phases (87.5%)**.
+
+### Phase 13
+
+- Added a real MongoDB replica-set metadata store, versioned migrations and transactional publication reservations.
+- Added Argon2id accounts, opaque HttpOnly sessions, CSRF validation, single-owner projects and private API ownership enforcement.
+- Added durable experiment records, compatible development-score comparison, artifact references, operation history, restart reconciliation, explicit legacy imports and project deletion.
+- Added account and project pages, protected routing, experiment inspection and links into existing ML workspaces.
+- Verified 160 backend tests and 25 frontend tests, production build, dependency checks, database recovery and desktop/mobile browser workflows.
 
 ### Phase 12
 

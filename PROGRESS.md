@@ -159,6 +159,17 @@ Verified 141 backend and 23 frontend tests, the production build, dependency che
 - Browser verification observed baseline regression 157.996593215, optimized regression 157.999965931, baseline classification large, and optimized classification small with 99.13% fitted probability. The generated CSV preserved both input records in order. The verified ZIP downloaded successfully. Desktop and mobile document widths had no horizontal overflow.
 - Verified 150 backend tests, 24 frontend tests, the production build, dependency checks and Git diff validation. The final targeted regression and classification tests additionally passed after finite-input error handling was added.
 
-PipelineX has completed **13 of 16 phases (81.25%)**. Phase 13 requires explicit approval.
+## Phase 13 — Database, Authentication and Experiment Tracking
+
+**Status: Complete**
+
+- Verified an isolated MongoDB 8.2.6 replica-set primary, transaction commit and rollback, two idempotent migrations, validators and indexes.
+- Added Argon2id accounts, opaque session cookies, session expiry and revocation, CSRF protection, per-account projects and ownership across all dataset-scoped APIs.
+- Added transaction-backed publication reservations, original checksum verification, recorded experiment lineage, matching-context comparisons, metadata reconciliation, trusted legacy import and recoverable deletion.
+- Added responsive account, project, experiment history/detail/compare routes and linked existing fitted-model workspaces. Browser checks used the original synthetic sales example and two isolated accounts. The data profile measured 12 records and 95.42 quality, the leading repeated development MAE was 42.667, and one prediction was 150. The reload-verified 7,696-byte model ZIP downloaded. The project persisted across API restart and was removed only after confirmation. Cross-account access returned 404; 1280 px and 390 px layouts had no document overflow.
+- Full regression verification passed 160 backend tests and 25 frontend tests (185 total). Additional targeted tests passed after source checksum enforcement. The production build, npm dependency tree, pip check and git diff check passed. The sample CSV retained its expected SHA-256.
+- Local deployment remains a single API process. Production HTTPS, distributed execution and operational hardening are outside this checkpoint.
+
+PipelineX has completed **14 of 16 phases (87.5%)**. Phase 14 requires explicit approval.
 
 Update the README Project Development Status section at each verified development checkpoint so it reflects the latest completed phase.

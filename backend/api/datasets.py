@@ -10,6 +10,7 @@ from backend.core import config
 from backend.engines.data_intelligence.loader import DatasetError
 from backend.schemas.dataset import Dataset, Preview, Profile, ProfileRequest, UploadLimits
 from backend.services import dataset_service as service
+from backend.services import project_service
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
 logger = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ def limits():
 
 
 @router.post("", status_code=201, response_model=Dataset)
-async def upload(request: Request):
+async def upload(request: Request, project_id: str):
     # Bound the entire request before multipart parsing, including chunked uploads.
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "multipart/form-data":
         raise HTTPException(415, "Choose a CSV or XLSX file to upload.")
@@ -56,7 +57,7 @@ async def upload(request: Request):
             if not isinstance(file, UploadFile) or (sheet is not None and (not isinstance(sheet, str) or len(sheet) > 31)):
                 raise HTTPException(422, "Choose one spreadsheet and an optional worksheet.")
             data = await file.read(config.UPLOAD_BYTES + 1)
-            return await run_in_threadpool(execute, service.upload, file.filename or "", data, sheet)
+            return await run_in_threadpool(execute, project_service.upload, request.state.user["id"],project_id,file.filename or "", data, sheet)
     except ClientDisconnect:
         raise HTTPException(400, "The upload was interrupted.") from None
     except HTTPException:
@@ -93,7 +94,7 @@ def preview(dataset_id: str, offset: int = Query(0, ge=0), limit: int = Query(20
 
 
 @router.delete("/{dataset_id}", status_code=204)
-def delete(dataset_id: str):
-    execute(service.delete, dataset_id)
+def delete(dataset_id: str, request: Request):
+    execute(project_service.delete_dataset,request.state.user["id"],dataset_id)
     return Response(status_code=204)
 
