@@ -1,0 +1,10 @@
+import { apiRequest, jsonRequest } from './api.js'
+export const canStartConversation = (project,dataset,sheets,sheet) => Boolean(project&&dataset&&(!sheets?.length||sheet))
+export const assistantStatus=()=>apiRequest('/api/assistant/status')
+export const conversationList=project=>apiRequest('/api/projects/'+project+'/assistant/conversations')
+export const conversationGet=id=>apiRequest('/api/assistant/conversations/'+id)
+export const conversationCreate=(project,body)=>jsonRequest('/api/projects/'+project+'/assistant/conversations','POST',body)
+export const conversationRemove=id=>apiRequest('/api/assistant/conversations/'+id,{method:'DELETE'})
+export const suggestions=id=>apiRequest('/api/assistant/conversations/'+id+'/suggestions')
+export const ask=(id,text,external_consent,request_id)=>jsonRequest('/api/assistant/conversations/'+id+'/messages','POST',{text,external_consent,request_id})
+export const datasetContext=(dataset,version,sheet)=>apiRequest('/api/assistant/context?'+new URLSearchParams({dataset_id:dataset,...(version?{version_id:version}:{}),...(sheet?{sheet}:{})}))

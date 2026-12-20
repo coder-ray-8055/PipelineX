@@ -170,6 +170,18 @@ Verified 141 backend and 23 frontend tests, the production build, dependency che
 - Full regression verification passed 160 backend tests and 25 frontend tests (185 total). Additional targeted tests passed after source checksum enforcement. The production build, npm dependency tree, pip check and git diff check passed. The sample CSV retained its expected SHA-256.
 - Local deployment remains a single API process. Production HTTPS, distributed execution and operational hardening are outside this checkpoint.
 
-PipelineX has completed **14 of 16 phases (87.5%)**. Phase 14 requires explicit approval.
+## Phase 14 — AI Assistant and Background Job Processing
+
+**Status: Complete**
+
+- 14A: Migrated MongoDB to schema version 3, added typed jobs, atomic reservations, durable duplicate aliases and deletion protection. Real replica-set concurrency tests passed.
+- 14B: Added the exclusive single-process dispatcher and real adapters for AutoML, optimization, evaluation, global and local SHAP, batch prediction, fitted-model export and workflow execution.
+- 14C: Added job progress, cancellation, explicit safe retry, verified result retrieval and restart reconciliation. Tests covered publication recovery without refitting, cancellation while fitting, and reaping a spawned child. A running in-process fit can finish before cancellation takes effect.
+- 14D: Added a local read-only evidence assistant, scoped worksheet and artifact validation, recommendations, conversations, suggestions and unavailable-information states.
+- 14E: Added optional structured OpenAI evidence organization using the standard library. Consent and outgoing-payload tests used mocks. Live paid calls and external data transmission were not performed.
+- 14F: Integrated the assistant, contextual panel, Activity views and background submission into existing ML workspaces. The desktop and 400 px mobile browser workflow verified actual saved evidence and a queued model comparison. With 44 synthetic records, quality was 100/100, the saved split contained 33 training and 11 held-out records, and leading development MAE was 1.05572. After restarting the isolated API, one completed job, one fitted model and two conversation messages remained.
+- 14G: The independent final acceptance audit corrected retry conflicts, browser request identity retention through result retrieval, assistant topic routing and active-version selection, exact saved-result navigation, and obsolete cancellation messages. Final full verification passed 178 backend tests and 30 frontend tests (208 total), production build, dependency checks and Git diff checks. The original sample CSV SHA-256 matched the approved checkpoint. Actual desktop and 390 px mobile browser verification included saved conversation refresh, API restart, failed optimization, paused workflow cancellation, and exact optimization, evaluation, SHAP and workflow report navigation. Queued and running cancellation were covered by automated integration tests. External provider calls were mocked.
+
+PipelineX has completed **15 of 16 phases (93.75%)**. Phase 15 requires explicit approval.
 
 Update the README Project Development Status section at each verified development checkpoint so it reflects the latest completed phase.

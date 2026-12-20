@@ -1,10 +1,11 @@
-import {useEffect,useRef,useState} from 'react'
+import { runJob, submitJob, waitForJob, jobResult, retryJob } from '../services/jobs'
+import {useEffect,useState} from 'react'
 import {Link,useParams,useSearchParams} from 'react-router-dom'
 import WorkflowCanvas from '../components/WorkflowCanvas'
 import PipelineStagePanel from '../components/PipelineStagePanel'
 import {datasetRequest} from '../services/datasets'
 import {pipelineRequest,requestId} from '../services/pipelines'
-import {artifactLink,connect,defaults,labels,nextStage} from './pipelineGraph'
+import {artifactLink,connect,defaults,labels} from './pipelineGraph'
 import {connectionError} from './pipelineOptions'
 
 export default function PipelineWorkspace() {
@@ -17,6 +18,7 @@ export default function PipelineWorkspace() {
   const [draft,setDraft] = useState(null)
   const [selected,setSelected] = useState('source')
   const [run,setRun] = useState(null)
+  const [pausedJob,setPausedJob]=useState(null)
   const [history,setHistory] = useState([])
   const [preview,setPreview] = useState(null)
   const [approved,setApproved] = useState(false)
@@ -24,15 +26,6 @@ export default function PipelineWorkspace() {
   const [error,setError] = useState('')
   const [remove,setRemove] = useState(false)
   const [pauseAfterStage,setPauseAfterStage] = useState(false)
-  const dispatchAllowed=useRef(true)
-
-  useEffect(()=>{
-    dispatchAllowed.current=true
-    const pause=()=>{dispatchAllowed.current=false}
-    window.addEventListener('pagehide',pause)
-    return ()=>{pause();window.removeEventListener('pagehide',pause)}
-  },[])
-
   function newDraft(version) {
     return {name:'My workflow',sheet,version_id:version,
       nodes:[{id:'source',stage:'source',config:{},x:24,y:24}],edges:[]}
@@ -42,14 +35,21 @@ export default function PipelineWorkspace() {
     const controller = new AbortController()
     const query = new URLSearchParams(sheet ? {sheet} : {})
     Promise.all([pipelineRequest(datasetId),datasetRequest('/'+datasetId+'/versions?'+query,{signal:controller.signal})])
-      .then(([items,list])=>{
+      .then(async ([items,list])=>{
         if (controller.signal.aborted) return
         setSaved(items.filter(item=>item.definition.sheet===sheet));setVersions(list.versions);setDraft(newDraft(list.active))
         setWorkflow(null);setSelected('source');setHistory([]);setRun(null);setPreview(null);setApproved(false)
+        const id=params.get('pipeline'),result=params.get('result')
+        if(id&&result){
+          const [item,runs,report]=await Promise.all([pipelineRequest(datasetId,'/'+id),pipelineRequest(datasetId,'/'+id+'/runs'),pipelineRequest(datasetId,'/'+id+'/runs/'+result)])
+          if(controller.signal.aborted)return
+          if(item.definition.sheet!==sheet)throw new Error('This workflow belongs to another worksheet.')
+          setWorkflow(item);setDraft(item.definition);setHistory(runs);setRun(report)
+        }
       }).catch(reason=>{if (!controller.signal.aborted) setError(reason.message)})
       .finally(()=>{if (!controller.signal.aborted) setBusy('')})
     return ()=>controller.abort()
-  },[datasetId,sheet])
+  },[datasetId,sheet,params.get('pipeline'),params.get('result')])
 
   async function action(message,operation) {
     setBusy(message);setError('')
@@ -98,7 +98,7 @@ export default function PipelineWorkspace() {
   async function dispatch(workflowId,current,node,retry=false) {
     const path='/'+workflowId+'/runs/'+current.id
     try {
-      return await pipelineRequest(datasetId,path+'/steps','POST',{node,attempt_id:requestId(),retry})
+      return await runJob(datasetId,current.snapshot.definition.version_id,sheet,{kind:'workflow',pipeline_id:workflowId,run_id:current.id,node,retry})
     } catch (error) {
       setRun(await pipelineRequest(datasetId,path).catch(()=>current))
       throw error
@@ -106,15 +106,12 @@ export default function PipelineWorkspace() {
   }
 
   async function resume(workflowId,current) {
-    let active=current
-    setRun(active)
-    for (let key=nextStage(active);key && dispatchAllowed.current;key=nextStage(active)) {
-      const node=active.snapshot.definition.nodes.find(item=>item.id===key)
-      if (node.stage==='evaluate' && !node.artifact_id && !node.skip) break
-      active=await dispatch(workflowId,active,key)
-      setRun(active)
-      if (pauseAfterStage || ['failed','blocked','running'].includes(active.states[key].status)) break
-    }
+    setRun(current)
+    const waiting=pausedJob?.run===current.id ? await retryJob(pausedJob.id) : await submitJob(datasetId,current.snapshot.definition.version_id,sheet,{kind:'workflow',pipeline_id:workflowId,run_id:current.id,pause_after_stage:pauseAfterStage})
+    const finished=await waitForJob(waiting)
+    if(finished.result_reference)setRun(await jobResult(finished.id))
+    setPausedJob(finished.status==='awaiting_approval'?{id:finished.id,run:current.id}:null)
+    if(!finished.result_reference)throw new Error(finished.error||'Check Activity for the workflow status.')
     setHistory(await pipelineRequest(datasetId,'/'+workflowId+'/runs'))
   }
 
@@ -133,7 +130,7 @@ export default function PipelineWorkspace() {
   const statuses=Object.fromEntries(Object.entries(run?.states ?? {}).map(([id,state])=>[id,state.status]))
   return <section className="workspace shell data-workspace overview automl">
     <p className="eyebrow">Workflow builder</p><h1>Build your workflow.</h1>
-    <p className="section-lead">Connect stages for one worksheet. Keep this page open to dispatch later stages, or reopen the run and resume.</p>
+    <p className="section-lead">Connect stages for one worksheet. Submitted stages continue while the local service is running. Review required approvals from Activity.</p>
     {busy && <p className="notice" role="status">{busy}</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {draft && <fieldset disabled={Boolean(busy)} className="pipeline-fieldset">

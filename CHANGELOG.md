@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-Phase 13 is complete, bringing PipelineX to **14 of 16 phases (87.5%)**.
+Phase 14 is complete, bringing PipelineX to **15 of 16 phases (93.75%)**.
+
+### Phase 14
+
+- Added MongoDB-backed background jobs, owner-scoped status and persistent results, atomic dispatch, safe cancellation and restart reconciliation.
+- Integrated the existing AutoML, optimization, evaluation, SHAP, prediction, export and workflow services without changing their ML algorithms.
+- Added a read-only local evidence assistant with optional consent-gated external evidence organization, persistent conversations and contextual guidance.
+- Added Activity and assistant workspaces, responsive contextual controls and background execution in existing model workspaces.
+- Corrected acceptance findings for equivalent active retries, request identities after result transport failures, assistant topic and worksheet selection, exact saved-result navigation, and cancelled job messaging.
+- Verified 178 backend and 30 frontend tests (208 total), production build, dependency checks, real desktop/mobile workflows, cancellation and failure states, and API restart persistence. External provider tests were mocked.
 
 ### Phase 13
 

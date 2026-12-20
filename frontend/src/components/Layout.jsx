@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/AuthContext'
+import { ActivityLink } from '../pages/JobHistory'
+import { AssistantPanel } from '../pages/AssistantWorkspace'
 import { ArrowUpRight, Menu } from 'lucide-react'
 
 const links = [['Features', '/#features'], ['How it works', '/#how-it-works'], ['Documentation', '/docs'], ['About', '/about']]
@@ -12,7 +14,10 @@ export function Brand() {
 export function Layout() {
   const { user } = useAuth()
   const accountLinks = user ? [['My projects', '/projects'], ['Account', '/account']] : [['Sign in', '/login']]
-  const { pathname, hash, key } = useLocation()
+  const { pathname, hash, key, search } = useLocation()
+  const match=pathname.match(/^\/workspace\/data\/([a-f0-9]{32})(?:\/versions\/([^/]+))?/)
+  const query=new URLSearchParams(search)
+  const contextualDataset=match?.[1]||(pathname==='/workspace/data'?query.get('dataset'):null)
   const menu = useRef(null)
   const main = useRef(null)
   useEffect(() => {
@@ -31,15 +36,16 @@ export function Layout() {
     <header className="site-header"><div className="shell nav">
       <Brand />
       <nav className="desktop-nav" aria-label="Main navigation">{[...links, ...accountLinks].map(([label, path]) => <Link key={label} to={path} aria-current={path === pathname ? 'page' : undefined}>{label}</Link>)}</nav>
-      <Link className="button nav-cta" to="/projects">Get started <ArrowUpRight size={15}/></Link>
+      <ActivityLink enabled={Boolean(user)}/><Link className="button nav-cta" to="/projects">Get started <ArrowUpRight size={15}/></Link>
       <details className="mobile-nav" ref={menu} onKeyDown={event => {
         if (event.key === 'Escape') {
           menu.current.open = false
           menu.current.querySelector('summary').focus()
         }
-      }}><summary><Menu size={20}/> Menu</summary><nav aria-label="Mobile navigation">{[...links, ...accountLinks, ['Get started', '/projects']].map(([label, path]) => <Link key={label} to={path}>{label}</Link>)}</nav></details>
+      }}><summary><Menu size={20}/> Menu</summary><nav aria-label="Mobile navigation">{[...links, ...accountLinks, ...(user?[['Activity','/activity']]:[]), ['Get started', '/projects']].map(([label, path]) => <Link key={label} to={path}>{label}</Link>)}</nav></details>
     </div></header>
     <main id="main" tabIndex={-1} ref={main}><Outlet /></main>
+    {user&&contextualDataset&&<AssistantPanel key={pathname+search} dataset={contextualDataset} version={match?.[2]||query.get('version')} sheet={query.get('sheet')}/>}
     <footer className="shell footer"><div><Brand/><p>From raw data to intelligent models.</p></div><nav aria-label="Footer navigation">{[...links, ['Workspace', '/workspace']].map(([label, path]) => <Link key={label} to={path}>{label}</Link>)}</nav><span>PipelineX · A project in development</span></footer>
   </>
 }

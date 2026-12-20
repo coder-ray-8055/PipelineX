@@ -9,6 +9,7 @@ from threadpoolctl import threadpool_limits
 from backend.engines import automl, optimization
 from backend.engines.data_intelligence.loader import DatasetError
 from .dataset_service import read_json, write_json
+from backend.workers import progress
 
 DEADLINE_SECONDS = 120
 
@@ -82,7 +83,19 @@ def isolated(target, args, timeout=DEADLINE_SECONDS):
     started = monotonic()
     process.start()
     try:
-        process.join(max(0, timeout - (monotonic() - started)))
+        if progress.cancel_check.get() is not None or (target is run_worker and progress.sink.get() is not None):
+            last=None
+            while process.is_alive() and (remaining:=timeout-(monotonic()-started))>0:
+                process.join(min(.25,remaining))
+                if process.is_alive() and progress.cancelled():
+                    raise progress.JobCancelled()
+                checkpoint=max(args[0].glob("checkpoint-*.json"),default=None) if target is run_worker else None
+                if checkpoint and checkpoint!=last:
+                    state=read_json(checkpoint,"Optimization checkpoint unavailable.")
+                    progress.report(len(state.get("trials",[])),len(args[6]),"Completed optimization trials")
+                    last=checkpoint
+        else:
+            process.join(max(0, timeout - (monotonic() - started)))
         return process.is_alive(), process.exitcode
     finally:
         if process.is_alive():

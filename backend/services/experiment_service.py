@@ -41,7 +41,7 @@ def stable(*parts):
     return identity(list(parts))[:32]
 
 
-def reserve(owner,dataset,method,path,request_id=None):
+def reserve(owner,dataset,method,path,request_id=None, *, job_id=None, db_session=None):
     if request_id and not re.fullmatch(r"[0-9a-f]{32}",request_id):
         raise DatasetError("The operation identity is invalid.")
     key=stable(owner,request_id) if request_id else uuid4().hex
@@ -58,8 +58,12 @@ def reserve(owner,dataset,method,path,request_id=None):
         if db.operations.count_documents({"owner_id":owner},session=session)>=MAX_OPERATIONS:
             raise DatasetError("This account has reached its retained operation limit.",409)
         db.operations.insert_one({"_id":key,"owner_id":owner,"project_id":source["project_id"],"dataset_id":dataset,
-            "method":method,"path":path,"status":"running","created_at":now()},session=session)
-    transaction(begin)
+            "method":method,"path":path,"status":"running","created_at":now(),
+            **({"job_id":job_id} if job_id else {})},session=session)
+    if db_session is None:
+        transaction(begin)
+    else:
+        begin(*db_session)
     return key
 
 

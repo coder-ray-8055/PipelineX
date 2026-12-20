@@ -1,3 +1,4 @@
+import { runJob } from '../services/jobs'
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { datasetRequest } from '../services/datasets'
@@ -81,10 +82,11 @@ export default function ExplainabilityWorkspace() {
       if (controller.signal.aborted) return
       setModels(options.models); setSaved(history)
       setChosen(options.models.some(item=>modelKey(item)===initial) ? initial : '')
+      if (params.get('result')) return read('/'+params.get('result')).then(report=>{if(!controller.signal.aborted)setReport(report)})
     }).catch(reason=>{if (!controller.signal.aborted) setError(reason.message)})
       .finally(()=>{if (!controller.signal.aborted) setBusy('')})
     return ()=>controller.abort()
-  },[endpoint,sheet,initial])
+  },[endpoint,sheet,initial,params.get('result')])
 
   const model = models.find(item=>modelKey(item)===chosen)
   const body = explanationRequest(model,scope,selected,record)
@@ -101,7 +103,7 @@ export default function ExplainabilityWorkspace() {
     event.preventDefault()
     if (!body) return
     action('Computing and verifying contributions…',async()=>{
-      setReport(await datasetRequest(path(),post(body)))
+      setReport(await runJob(datasetId,versionId,sheet,{kind:'explanation',settings:body}))
       setSaved(await datasetRequest(path()))
     })
   }

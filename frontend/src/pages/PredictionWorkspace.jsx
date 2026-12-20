@@ -1,3 +1,4 @@
+import { runJob } from '../services/jobs'
 import {useEffect,useState} from 'react'
 import {Link,useParams,useSearchParams} from 'react-router-dom'
 import {datasetRequest,datasetUrl} from '../services/datasets'
@@ -87,12 +88,11 @@ export default function PredictionWorkspace({exportOnly=false}) {
     setApproved(false);setRequestKey(null)
   }
   async function batch(){
-    const data=await datasetRequest(url('/batch'),post({...selection,schema_identity:schema.identity,
-      request_id:key(),preview_id:preview.id,preview_identity:preview.preview_identity,approved}))
+    const data=await runJob(datasetId,versionId,sheet,{kind:'prediction',settings:{...selection,schema_identity:schema.identity,request_id:key(),preview_id:preview.id,preview_identity:preview.preview_identity,approved}})
     await openReport(data);await refresh()
   }
   async function downloadModel(){
-    const data=await datasetRequest(url(),post({...selection,request_id:key(),approved}))
+    const data=await runJob(datasetId,versionId,sheet,{kind:'export',settings:{...selection,request_id:key(),approved}})
     await openReport(data);await refresh()
   }
   return <section className="workspace shell data-workspace overview">

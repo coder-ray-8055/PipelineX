@@ -1,3 +1,4 @@
+import { runJob } from '../services/jobs'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { datasetRequest } from '../services/datasets'
@@ -85,10 +86,11 @@ export default function OptimizationWorkspace() {
       setOptions(data); setSaved(history)
       const first = data.candidates[0]
       setCandidate(first?.id ?? ''); setSpace(first ? starterSpace(first.space) : {})
+      if (params.get('result')) return read('/'+params.get('result')).then(report=>{if(!controller.signal.aborted)setResult(report)})
     }).catch(reason => { if (!controller.signal.aborted) setError(reason.message) })
       .finally(() => { if (!controller.signal.aborted) setBusy('') })
     return () => controller.abort()
-  }, [endpoint,query])
+  }, [endpoint,query,params.get('result')])
 
   const chosen = options?.candidates.find(item => item.id === candidate)
   const budget = chosen && searchBudget(space,strategy,trials,options.folds,options.max_trials)
@@ -104,8 +106,7 @@ export default function OptimizationWorkspace() {
     if (!budget?.valid) return
     action('Checking original scores and trying model settings…', async () => {
       setResult(null)
-      const run = await datasetRequest(endpoint+query,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({candidate,strategy,space,trials:strategy === 'random' ? budget.trials : null})})
+      const run = await runJob(datasetId,versionId,sheet,{kind:'optimization',source_id:sourceId,settings:{candidate,strategy,space,trials:strategy === 'random' ? budget.trials : null}})
       setResult(run); setSaved(items => [run,...items])
     })
   }

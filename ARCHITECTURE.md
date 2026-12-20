@@ -1,6 +1,6 @@
 # Architecture
 
-Phase 13, Database, Authentication and Experiment Tracking, is complete. PipelineX has completed **14 of 16 phases (87.5%)**. Phase 14 requires approval.
+Phase 14, AI Assistant and Background Job Processing, is complete. PipelineX has completed **15 of 16 phases (93.75%)**. Phase 15 requires approval.
 
 ## Phase 0 runtime
 
@@ -319,3 +319,50 @@ Uploads reserve the owner and expected original SHA-256 before writing the sourc
 ### Local deployment boundaries
 
 Run a single Uvicorn process with a dedicated loopback MongoDB replica set and private filesystem. Cross-account API authorization is enforced in this topology. Multi-process coordination, distributed jobs, HTTPS deployment verification, encryption at rest and production operational hardening remain future work.
+
+
+## Phase 14 — Background jobs and evidence-grounded assistant
+
+The single-process FastAPI runtime owns a bounded MongoDB-backed dispatcher. There is no additional broker. An exclusive OS lock inside the configured private storage root and a MongoDB runtime scope record prevent overlapping API runtimes. A transactional queue claim reserves at most one running, cancellation-pending or publishing job. Existing process-local dataset and shared ML locks continue to protect synchronous requests and background adapters.
+
+### Migration version 3
+
+| Collection | Purpose | Indexes |
+|---|---|---|
+| jobs | Typed, scoped requests, attempts, source fingerprints, progress, status and artifact receipts | Unique owner/request ID and alias; owner/execution fingerprint/status; queue status/time; owner/project/time; dataset/status |
+| runtime | Exclusive dispatcher identity and claim coordination | Unique document ID |
+| assistant_conversations | Owner, project, dataset, exact worksheet identity and timestamps | Owner/project/update time |
+| assistant_messages | Bounded questions, verified answer evidence and message status | Owner/conversation/time and owner/time |
+
+Job creation atomically reserves an existing operation receipt within the job transaction. Request identities and duplicate active configurations retain durable aliases. Job creation and claims validate owners. Each execution pins its worksheet digest and relevant preparation, model, confirmation or graph references. Existing services perform their own provenance and compatibility validation before publication. Transactions do not span model fitting or external HTTP calls.
+
+The browser retains a session-scoped request identity through job polling and verified result retrieval. An ambiguous communication failure or interrupted fit preserves the receipt for review. A successful result fetch or a definite terminal outcome releases the local identity for a new intentional submission. The retry transaction rejects an equivalent active job and a conflicting active workflow. Result links bind to the exact saved report and worksheet, including prepared feature references and workflow identity.
+
+### Job API
+
+| Route | Methods |
+|---|---|
+| `/api/jobs` | GET, POST (202 submission) |
+| `/api/projects/{project_id}/jobs` | GET, POST (202 submission) |
+| `/api/jobs/{job_id}` | GET |
+| `/api/jobs/{job_id}/cancel` | POST |
+| `/api/jobs/{job_id}/retry` | POST with explicit approval |
+| `/api/jobs/{job_id}/result` | GET verified report |
+
+Claimed jobs have an immutable attempt identity. Only the current attempt can publish state. Result receipts are saved before indexing and completion, allowing restart reconciliation against exact saved report checksums. The existing operation projection remains authoritative for experiment history. A job interrupted before a verified receipt is retained as interrupted; recovery cannot infer that another fit is safe. Unresolved metadata publication fails closed. Workflow reports retain exact snapshot identity and permit layout-only changes where selected stage fingerprints match. Approval boundaries remain in the existing pipeline and evaluation services.
+
+Queue limits are 8 waiting or active operations and 2,000 retained jobs per account. One global expensive operation uses the existing shared lock. Running subprocesses can be reaped before cancellation completes. In-process computation cannot be forcibly stopped safely; it may complete and publish its valid result. Workflow and optimization progress uses actual completed stages and checkpointed trials. Other progress is indeterminate. A forced process kill can require checking for orphan compute processes before restarting; multi-host or multi-worker execution remains unsupported.
+
+### Assistant API
+
+| Route | Methods |
+|---|---|
+| `/api/assistant/status`, `/api/assistant/context` | GET |
+| `/api/projects/{project_id}/assistant/conversations` | GET, POST |
+| `/api/assistant/conversations/{id}` | GET, DELETE |
+| `/api/assistant/conversations/{id}/suggestions` | GET |
+| `/api/assistant/conversations/{id}/messages` | POST |
+
+Local evidence collection checks authenticated ownership, pinned worksheet checksum, saved report scope and integrity. Evaluation and SHAP evidence uses saved reports and checks fitted-model provenance. It does not initiate computations, inspect held-out rows, or select models from evaluation scores. Conversations retain 50 conversations per account and 40 messages per conversation, with bounded question count and length. Follow-up topic selection uses previous completed questions. Dataset deletion removes associated jobs and conversation data alongside existing artifacts.
+
+The optional external adapter uses an explicit opt-in per message and fixed Responses API endpoint. It sends only controlled topic identifiers, anonymous evidence aliases and presence-of-number flags, with no user message, dataset label, column label, numerical evidence value or private artifact identifier. The structured result can only order existing aliases and is validated for shape, membership and uniqueness. All displayed factual values come from local evidence, so external free-text claims cannot enter the response. Output uses at most 512 provider tokens with a 20-second network timeout and 20 external requests per account per day. Provider configuration remains server-only. The local assistant is the default and fallback.

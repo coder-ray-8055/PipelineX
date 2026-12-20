@@ -20,7 +20,7 @@ def recover_interrupted():
         except Exception:
             logger.warning("Dataset publication remains quarantined: %s",key)
             db.datasets.update_one({"_id":key,"status":"publishing"},{"$set":{"status":"quarantined"}})
-    for item in db.operations.find({"status":"running"}):
+    for item in db.operations.find({"status":"running","job_id":{"$exists":False}}):
         try:
             experiments.projection(item["owner_id"],item["dataset_id"])
         except Exception:

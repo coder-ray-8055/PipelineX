@@ -1,3 +1,4 @@
+import { runJob } from '../services/jobs'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer,
@@ -128,10 +129,11 @@ export default function EvaluationWorkspace() {
     Promise.all([read('/options'),read('')]).then(([options,history])=>{
       if (controller.signal.aborted) return
       setModels(options); setSaved(history); setChosen(options.some(item=>modelKey(item)===initial) ? initial : '')
+      if (params.get('result')) return read('/'+params.get('result')).then(async next=>{const page=await read('/'+next.id+'/predictions');if(!controller.signal.aborted){setReport(next);setPage(page)}})
     }).catch(reason=>{if (!controller.signal.aborted) setError(reason.message)})
       .finally(()=>{if (!controller.signal.aborted) setBusy('')})
     return ()=>controller.abort()
-  },[endpoint,sheet,initial])
+  },[endpoint,sheet,initial,params.get('result')])
 
   const model = models.find(item=>modelKey(item)===chosen)
   const selection = evaluationSelection(model,positive,confirmed,reuse)
@@ -149,7 +151,7 @@ export default function EvaluationWorkspace() {
     if (!selection) return
     action('Checking the fitted model and evaluating held-out records…',async()=>{
       const confirmation = await datasetRequest(path('/confirmations'),post(selection))
-      const result = await datasetRequest(path(),post(confirmation))
+      const result = await runJob(datasetId,versionId,sheet,{kind:'evaluation',settings:confirmation})
       setSaved(await datasetRequest(path())); setModels(await datasetRequest(path('/options')))
       setConfirmed(false); setReuse(false)
       await open(result)

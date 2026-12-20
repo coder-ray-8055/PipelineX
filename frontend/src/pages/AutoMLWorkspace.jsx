@@ -1,3 +1,4 @@
+import { runJob } from '../services/jobs'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { datasetRequest } from '../services/datasets'
@@ -90,8 +91,7 @@ export default function AutoMLWorkspace() {
     event.preventDefault()
     action('Training and comparing models…', async () => {
       setResult(null)
-      const run = await datasetRequest(endpoint + query, {method:'POST',
-        headers:{'Content-Type':'application/json'}, body:JSON.stringify(request)})
+      const run = await runJob(datasetId,versionId,sheet,{kind:'automl',settings:request})
       setResult(run)
       setRuns(previous => [run, ...previous])
     })

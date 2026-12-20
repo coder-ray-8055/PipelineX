@@ -23,13 +23,16 @@ from backend.api.explanations import router as explanations_router
 from backend.api.pipelines import router as pipelines_router
 from backend.api.predictions import router as predictions_router
 from backend.api.auth import router as auth_router
+from backend.api.jobs import router as jobs_router
+from backend.api.assistant import router as assistant_router
 from backend.api.projects import router as projects_router
 from backend.api.experiments import router as experiments_router
-from backend.database.connection import close as close_database
+from backend.database.connection import close as close_database, database
 from backend.database.migrations import migrate
 from backend.services import auth_service
 from backend.services import project_service
 from backend.services import experiment_service, recovery_service
+from backend.workers.dispatcher import Dispatcher, ownership, recover_jobs
 from backend.engines.data_intelligence.loader import DatasetError
 from pymongo.errors import PyMongoError
 from starlette.concurrency import run_in_threadpool
@@ -59,11 +62,17 @@ def local_cors_origins() -> list[str]:
 @asynccontextmanager
 async def lifespan(app):
     await run_in_threadpool(migrate)
-    await run_in_threadpool(recovery_service.recover_interrupted)
-    try:
-        yield
-    finally:
-        close_database()
+    with ownership() as worker:
+        await run_in_threadpool(recover_jobs)
+        await run_in_threadpool(lambda: database().assistant_messages.update_many({"status":"pending"},{"$set":{"status":"interrupted"}}))
+        await run_in_threadpool(recovery_service.recover_interrupted)
+        dispatcher=Dispatcher(worker)
+        dispatcher.start()
+        try:
+            yield
+        finally:
+            await run_in_threadpool(dispatcher.close)
+    close_database()
 
 
 app = FastAPI(
@@ -145,3 +154,7 @@ app.include_router(predictions_router)
 app.include_router(auth_router)
 app.include_router(projects_router)
 app.include_router(experiments_router)
+
+app.include_router(jobs_router)
+
+app.include_router(assistant_router)

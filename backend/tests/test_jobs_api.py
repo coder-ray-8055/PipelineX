@@ -1,0 +1,130 @@
+from backend.core import config
+from backend.tests.test_cleaning_api import fixture_file,post
+from backend.tests.test_datasets_api import request
+from backend.services import job_service as jobs
+from backend.workers.dispatcher import dispatch
+from uuid import uuid4
+import pytest
+
+
+def test_real_queued_model_comparison(tmp_path,monkeypatch):
+    monkeypatch.setattr(config,"STORAGE",tmp_path)
+    root,_,_=fixture_file(data=b"x,z,answer\n"+b"".join(f"{i},{i%7},{i*2+5}\n".encode() for i in range(1,40)))
+    dataset=root.rsplit("/",1)[-1]
+    version=request("GET",root+"/versions")[1]["active"]
+    scope=root+"/versions/"+version
+    status,prep,_=post(scope+"/preprocessing",{"target":"answer","task":"regression","confirmed":True,
+        "features":[{"column":"x","scaling":"standard"},{"column":"z"}]})
+    assert status==201,prep
+    status,job,_=post("/api/jobs",{"dataset_id":dataset,"version_id":version,"request_id":uuid4().hex,"approved":True,
+        "operation":{"kind":"automl","settings":{"preparation_id":prep["id"],"candidates":["linear"],"folds":3}}})
+    assert status==202,job
+    item=jobs.claim("test-worker")
+    assert item["_id"]==job["id"]
+    result=dispatch(item)
+    assert result["status"]=="succeeded",result
+    model=request("GET",scope+"/automl/"+result["result_reference"]["id"])[1]
+    assert model["artifact_ready"] and model["candidates"][0]["mean"]==pytest.approx(1.0337884770791914)
+    assert request("GET","/api/jobs/"+job["id"])[1]["status"]=="succeeded"
+
+
+def test_all_background_adapters_and_workflow_pause(tmp_path,monkeypatch):
+    from backend.tests.test_pipeline_api import fixture,begin
+    from backend.tests.test_prediction_api import upload_batch
+    monkeypatch.setattr(config,"STORAGE",tmp_path)
+    path,folder,definition=fixture()
+    run_path=begin(path,targets=["model"])
+    layout=definition["definition"]
+    layout["nodes"][0]["x"]=80
+    import json
+    assert request("PATCH",path,body=json.dumps(layout|{"revision":definition["revision"]}).encode(),content_type="application/json")[0]==200
+    dataset=path.split("/pipelines/")[0].rsplit("/",1)[-1]
+    version=definition["definition"]["version_id"]
+    scope="/api/datasets/"+dataset+"/versions/"+version
+    def execute(operation,expected="succeeded"):
+        code,job,_=post("/api/jobs",{"dataset_id":dataset,"version_id":version,"request_id":uuid4().hex,"approved":True,"operation":operation})
+        assert code==202,job
+        item=jobs.claim("worker")
+        done=dispatch(item)
+        assert done["status"]==expected,done
+        code,report,_=request("GET","/api/jobs/"+job["id"]+"/result")
+        assert code==200,report
+        return job,report
+    job,first=execute({"kind":"workflow","pipeline_id":definition["id"],"run_id":run_path.rsplit("/",1)[-1],"pause_after_stage":True},"awaiting_approval")
+    assert first["states"]["source"]["status"]=="completed"
+    assert first["pipeline_id"]==definition["id"]
+    for _ in range(3):
+        assert post("/api/jobs/"+job["id"]+"/retry",{"approved":True})[0]==200
+        done=dispatch(jobs.claim("worker"))
+    assert done["status"]=="succeeded",done
+    run=request("GET",run_path)[1]
+    auto=run["states"]["model"]["artifact"]["auto_id"]
+    _,optimized=execute({"kind":"optimization","source_id":auto,"settings":{"candidate":"linear","strategy":"grid","space":{"alpha":[0.1]}}})
+    assert optimized["artifact_ready"]
+    choice={"auto_id":auto,"optimization_id":optimized["id"]}
+    code,confirmation,_=post(scope+"/evaluations/confirmations",choice|{"confirmed":True})
+    assert code==200,confirmation
+    _,evaluation=execute({"kind":"evaluation","settings":confirmation})
+    assert evaluation["metrics"]["mae"]>=0 and "predictions" not in evaluation
+    _,global_report=execute({"kind":"explanation","settings":choice|{"scope":"global"}})
+    assert global_report["selection"]["scope"]=="global"
+    record=global_report["selection"]["reference_records"][0]
+    _,local_report=execute({"kind":"explanation","settings":choice|{"scope":"local","record":record}})
+    assert local_report["selection"]["record"]==record
+    endpoint=scope+"/predictions"
+    code,preview,_=upload_batch(endpoint,auto,b"x,z\n50,2\n10,1\n",optimized["id"])
+    assert code==200,preview
+    _,predictions=execute({"kind":"prediction","settings":choice|{"schema_identity":preview["schema_identity"],
+        "request_id":uuid4().hex,"preview_id":preview["id"],"preview_identity":preview["preview_identity"],"approved":True}})
+    assert predictions["count"]==2 and "rows" not in predictions
+    _,exported=execute({"kind":"export","settings":choice|{"request_id":uuid4().hex,"approved":True}})
+    assert exported["reload_verified"] and request("GET",scope+"/exports/"+exported["id"]+"/download",raw=True)[0]==200
+
+
+def test_reconcile_published_comparison_without_new_fit(tmp_path,monkeypatch):
+    from backend.workers.dispatcher import recover_jobs
+    monkeypatch.setattr(config,"STORAGE",tmp_path)
+    root,folder,_=fixture_file(data=b"x,z,answer\n"+b"".join(f"{i},{i%7},{i*2+5}\n".encode() for i in range(1,40)))
+    dataset=root.rsplit("/",1)[-1];version=request("GET",root+"/versions")[1]["active"]
+    _,prep,_=post(root+"/versions/"+version+"/preprocessing",{"target":"answer","task":"regression","confirmed":True,"features":[{"column":"x","scaling":"standard"},{"column":"z"}]})
+    _,job,_=post("/api/jobs",{"dataset_id":dataset,"version_id":version,"approved":True,"request_id":uuid4().hex,"operation":{"kind":"automl","settings":{"preparation_id":prep["id"],"candidates":["linear"]}}})
+    item=jobs.claim("worker")
+    with monkeypatch.context() as patch:
+        def outage(*args,**kwargs):raise RuntimeError("Synthetic metadata failure")
+        patch.setattr(jobs,"complete",outage)
+        with pytest.raises(RuntimeError):dispatch(item)
+    assert request("GET","/api/jobs/"+job["id"])[1]["status"]=="publishing"
+    before=list((folder/"automl").glob("*/model.joblib"))
+    recover_jobs()
+    assert request("GET","/api/jobs/"+job["id"])[1]["status"]=="succeeded"
+    assert list((folder/"automl").glob("*/model.joblib"))==before and len(before)==1
+
+
+def test_cancel_during_real_fit_does_not_claim_work_stopped(tmp_path,monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from backend.services import automl_service
+    from backend.tests.conftest import make_actor
+    from backend.database.connection import database
+    monkeypatch.setattr(config,"STORAGE",tmp_path)
+    root,_,_=fixture_file(data=b"x,z,answer\n"+b"".join(f"{i},{i%7},{i*2+5}\n".encode() for i in range(1,40)))
+    dataset=root.rsplit("/",1)[-1];version=request("GET",root+"/versions")[1]["active"]
+    _,prep,_=post(root+"/versions/"+version+"/preprocessing",{"target":"answer","task":"regression","confirmed":True,"features":[{"column":"x","scaling":"standard"},{"column":"z"}]})
+    _,job,_=post("/api/jobs",{"dataset_id":dataset,"version_id":version,"approved":True,"request_id":uuid4().hex,"operation":{"kind":"automl","settings":{"preparation_id":prep["id"],"candidates":["linear"]}}})
+    item=jobs.claim("worker")
+    ready,proceed=Event(),Event(); original=automl_service.compare
+    def blocked(*args,**kwargs):
+        ready.set();assert proceed.wait(8)
+        return original(*args,**kwargs)
+    monkeypatch.setattr(automl_service,"compare",blocked)
+    with ThreadPoolExecutor(1) as pool:
+        operation=pool.submit(dispatch,item)
+        try:
+            assert ready.wait(5)
+            assert post("/api/jobs/"+job["id"]+"/cancel",{})[1]["status"]=="cancel_requested"
+            assert request("DELETE",root)[0]==409
+            _,_,other=make_actor(database())
+            for path in ("/api/jobs/"+job["id"],"/api/jobs/"+job["id"]+"/result"):
+                assert request("GET",path,auth_headers=other)[0]==404
+        finally: proceed.set()
+        assert operation.result(8)["status"]=="succeeded"

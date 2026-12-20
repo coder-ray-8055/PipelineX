@@ -7,6 +7,8 @@ import { AuthProvider, ProtectedRoute } from './hooks/AuthContext'
 import { Account, SignIn } from './pages/Account'
 import { Projects, Project, Experiments } from './pages/Projects'
 import Workspace from './pages/Workspace'
+import JobHistory from './pages/JobHistory'
+import { AssistantWorkspace } from './pages/AssistantWorkspace'
 import DatasetWorkspace from './pages/DatasetWorkspace'
 import { CleaningWorkspace } from './pages/CleaningWorkspace'
 import PreparationWorkspace from './pages/PreparationWorkspace'
@@ -29,6 +31,7 @@ export default function App() {
       <Route path="login" element={<SignIn key="login"/>}/><Route path="register" element={<SignIn key="register" register/>}/>
       <Route element={<ProtectedRoute/>}>
       <Route path="projects" element={<Projects/>}/><Route path="projects/:projectId" element={<Project/>}/><Route path="projects/:projectId/experiments" element={<Experiments/>}/><Route path="projects/:projectId/experiments/:experimentId" element={<Experiments/>}/><Route path="account" element={<Account/>}/>
+      <Route path="activity" element={<JobHistory/>}/><Route path="projects/:projectId/activity" element={<JobHistory/>}/><Route path="projects/:projectId/assistant" element={<AssistantWorkspace/>}/><Route path="assistant" element={<AssistantWorkspace/>}/>
       <Route path="workspace" element={<Workspace />} /><Route path="workspace/data" element={<DatasetWorkspace />} />
       <Route path="workspace/data/:datasetId/improve" element={<CleaningWorkspace />} />
       <Route path="workspace/data/:datasetId/explore" element={<Suspense fallback={<p className="shell notice" role="status">Opening exploration…</p>}><ExplorationWorkspace /></Suspense>} />

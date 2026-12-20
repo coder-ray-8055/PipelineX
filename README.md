@@ -5,21 +5,21 @@
 
 PipelineX is an open-source platform for transparent, reproducible data science and machine learning workflows. Its local workspace takes you from spreadsheet upload and review through model comparison, held-out evaluation, explanations, predictions on new records, and fitted model exports.
 
-![Development progress: 87.5% complete](https://img.shields.io/badge/development_progress-87.5%25_complete-6366F1)
+![Development progress: 93.75% complete](https://img.shields.io/badge/development_progress-93.75%25_complete-6366F1)
 
 ## Project Development Status
 
 | Milestone | Status |
 |---|---|
-| **Latest Completed Phase** | **Phase 13 — Database, authentication, and experiment tracking** |
-| **Completed Phases** | **14/16** (Phase 0 through Phase 13) |
-| **Overall Progress** | **87.5%** |
-| **Next Phase** | **Phase 14 — AI assistant and background job processing** |
-| **Remaining Phases** | **2** |
+| **Latest Completed Phase** | **Phase 14 — AI assistant and background job processing** |
+| **Completed Phases** | **15/16** (Phase 0 through Phase 14) |
+| **Overall Progress** | **93.75%** |
+| **Next Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
+| **Remaining Phases** | **1** |
 | **Last Updated** | December 19, 2026 |
 | **Development Status** | Active Development |
 
-Phase numbering starts at zero, so completing Phase 13 brings the completed phase count to 14.
+Phase numbering starts at zero, so completing Phase 14 brings the completed phase count to 15.
 
 ### Development roadmap checklist
 
@@ -37,7 +37,7 @@ Phase numbering starts at zero, so completing Phase 13 brings the completed phas
 - [x] Phase 11 — Pipeline Orchestrator and Visual Builder
 - [x] Phase 12 — Export and prediction engine
 - [x] Phase 13 — Database, authentication, and experiment tracking
-- [ ] Phase 14 — AI assistant and background job processing
+- [x] Phase 14 — AI assistant and background job processing
 - [ ] Phase 15 — Testing, security, optimization, and deployment
 
 ### What works today
@@ -49,9 +49,12 @@ Phase numbering starts at zero, so completing Phase 13 brings the completed phas
 - **Explainability** — Use global rankings and local signed contributions from Linear SHAP or Tree SHAP on original training records. PCA explanations remain at the component level.
 - **Prediction and export** — Select an attested fitted model, enter new records or validate a CSV batch, then download measured predictions or a verified model ZIP. The ZIP includes fitted transformations, a schema, source requirements and dependency versions. Use Joblib only with trusted artifacts in a compatible PipelineX environment.
 
+- **Background activity** — Submit supported ML operations and approved workflow stages, track durable progress, request cancellation, and reopen verified results.
+- **Data assistant** — Ask questions about saved analysis and model results with local evidence guidance and an optional external evidence organizer.
+
 The React and Vite frontend calls a FastAPI and Pydantic backend. Pandas, NumPy, SciPy, OpenPyXL, Matplotlib, scikit-learn, Joblib, and **SHAP 0.54.1** support the local workflow. The interface uses Tailwind CSS, Motion, and Recharts. The project runs as a modular monolith with private local artifacts. MongoDB stores account, project, operation and experiment metadata. Private spreadsheet and fitted model files remain on the local server. Model comparisons and explanations are resource-bounded, and feature contributions describe model behavior without establishing causation.
 
-**Checkpoint verification** — 160 backend tests and 25 frontend tests passed (**185 total**), along with the production build, Python and npm dependency checks, and Git diff validation. Real MongoDB replica-set transactions were tested. Browser checks included account creation, project upload, two model comparisons, reopening after an API restart, prediction, verified ZIP download, logout, cross-account denial and project removal.
+**Final acceptance verification** — 178 backend tests and 30 frontend tests passed (**208 total**), with production build, dependency and Git diff checks. Desktop and 390 px mobile browser checks used 44 synthetic records. They verified grounded assistant results, background model comparison, actual workflow progress and cancellation, invalid optimization failure, saved model, evaluation, optimization and SHAP navigation, and persisted Activity results. A real API restart preserved the completed job and two saved assistant messages. External provider tests used mocks.
 
 ## Local development
 
@@ -230,3 +233,18 @@ backend/.venv/Scripts/python.exe -m backend.services.legacy_import_service --own
 Import preserves source bytes and checks recorded model manifests without loading pickle files. Failed integrity checks leave files quarantined. Remove a project only after confirming its spreadsheets and results should be deleted. The server blocks removal while operations are active and retains evaluation exposure metadata as deletion tombstones.
 
 The local limits are 50 projects, 50 datasets, a 500 MB private storage admission limit, 8 active operation reservations and 2,000 retained operation receipts per account. Existing per-engine limits still apply. Concurrent outputs can exceed the admission estimate within existing per-artifact bounds. Use one API process. A restart reconciles published metadata and incomplete deletion reservations without repeating computation. The isolated test suite creates dedicated `pipelinex13_test_*` databases on the configured replica set.
+
+
+## Background activity and the data assistant
+
+From a project, open Activity to see submitted jobs and their saved results. AutoML, optimization, evaluation, training-only SHAP, batch prediction, model export and workflow stage execution can be submitted through the background queue. Existing synchronous API routes continue to support direct callers. Submitted jobs can continue while the single local API process remains running, even after the browser closes. Progress reflects completed workflow stages and optimization trials where available. Other operations show an indeterminate state.
+
+Queued jobs can be cancelled immediately. A running job requests cancellation and waits for a safe boundary or reaps a supported isolated compute child before reporting cancellation. An in-process fit or evaluation may finish and publish a valid result. Interrupted fitting is never automatically repeated. Review saved results and only retry when the job is explicitly eligible. A workflow requiring a new evaluation approval must be reviewed in the existing workflow and evaluation workspaces.
+
+The browser retains the original request identity across a refresh or an ambiguous network response until the saved report is retrieved or a definite terminal result is observed. Equivalent active work cannot be queued again through retry. Activity links open the exact saved report and preserve the worksheet and model preparation references.
+
+Open Ask your data from a project or a supported worksheet workspace. Local evidence guidance works without external credentials. The assistant reads authorized stored profiles, exploration insights, preparation, feature and model reports, and training-only explanations. It shows supporting values from those records, unavailable-information messages and historical worksheet context. It has no execution tools.
+
+An optional OpenAI adapter uses the Responses API via Python's standard library. Configure `ASSISTANT_EXTERNAL_ENABLED=true`, `ASSISTANT_PROVIDER=openai`, `ASSISTANT_MODEL` and `ASSISTANT_API_KEY` in a private backend environment only if you intend to use it. Each external request requires explicit consent. Only predefined topic names and anonymous evidence identifiers indicating the availability of numeric evidence are transmitted. No raw questions, names, source identifiers, rows or numerical values are sent. The provider can organize existing evidence; all displayed factual content is generated from the verified local records. The provider is optional and failures return local guidance. Live paid requests were not performed in Phase 14 verification.
+
+Run one API process with one dedicated storage root and replica-set database. The runtime refuses competing processes for the same storage and incompatible database runtime scopes. Do not use multiple Uvicorn workers. After an unclean shutdown, review interrupted jobs and any still-running external compute processes before restarting. Production multi-host coordination and operational hardening are scheduled for the next phase.

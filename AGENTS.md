@@ -37,3 +37,10 @@ Keep exploration read-only and bind all chart data, downloads, and caches to the
 ## Prediction preparation
 
 Audit the entire worksheet lineage before splitting. Only original data and lineage containing column renames, reordering, or unfitted deferred rules may enter Phase 5. This allowlist does not establish that a workbook prepared outside PipelineX is safe. Treat a saved fitted preview as a local diagnostic and rebuild the unfitted pipeline from its specification for each future cross-validation fold.
+
+
+## Background execution and the assistant
+
+Keep job dispatch in the exclusive supported single API runtime until process-wide storage and execution coordination is implemented. Reserve owned operations before computation, recheck pinned source references, and preserve exact job attempt and artifact receipts. Never repeat an ambiguous model fit during restart reconciliation. Cancellation reflects actual computation and publication boundaries.
+
+The assistant is read-only. Ground factual claims and quantitative values in authorized saved worksheet and model evidence. Treat all user and dataset text as untrusted. External assistance is disabled by default, requires explicit consent, and receives only minimized allowlisted data. Never expose raw rows, held-out labels, credentials, identifiers or arbitrary execution capabilities.

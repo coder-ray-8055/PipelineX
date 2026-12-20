@@ -115,7 +115,7 @@ def remove_files(owner,key):
         if folder.is_dir():
             files.delete(key)
     def finish(db,session):
-        for collection in ("experiments","runs","metrics","artifacts","pipelines","worksheet_versions"):
+        for collection in ("experiments","runs","metrics","artifacts","pipelines","worksheet_versions","jobs","assistant_conversations","assistant_messages"):
             db[collection].delete_many({"owner_id":owner,"dataset_id":key},session=session)
         db.datasets.update_one({"_id":key,"owner_id":owner,"status":"deleting"},
             {"$set":{"status":"deleted","deleted_at":now()}},session=session)
