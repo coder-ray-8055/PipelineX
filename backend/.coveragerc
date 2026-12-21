@@ -1,0 +1,14 @@
+[run]
+branch = True
+source = backend
+omit =
+    */backend/tests/*
+    backend/tests/*
+concurrency =
+    multiprocessing
+    thread
+relative_files = True
+
+[report]
+show_missing = True
+precision = 2

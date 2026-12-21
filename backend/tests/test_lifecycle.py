@@ -90,3 +90,24 @@ def test_existing_artifact_recovery_without_refitting(isolated_database,tmp_path
     assert (artifact/'preview.json').read_bytes()==before
     assert isolated_database.operations.find_one({'_id':operation})['status']=='interrupted'
     assert experiments.history(owner,project)[0]['artifact_id']==report['id']
+
+
+def test_recovery_quarantines_incomplete_publication_and_finishes_reserved_deletion(isolated_database,tmp_path,monkeypatch):
+    monkeypatch.setattr(config,'STORAGE',tmp_path)
+    owner,project,_=make_actor(isolated_database)
+    original=b'x,y\n1,2\n3,4\n'
+    invalid=projects.upload(owner,project,'incomplete.csv',original,None)['id']
+    isolated_database.datasets.update_one({'_id':invalid},{'$set':{'status':'publishing','size_bytes':len(original)+1}})
+    deleted=projects.upload(owner,project,'delete.csv',original,None)['id']
+    with monkeypatch.context() as patch:
+        def fail_removal(*args):
+            raise OSError('Synthetic removal interruption')
+        patch.setattr(projects,'remove_files',fail_removal)
+        with pytest.raises(OSError):
+            projects.delete_dataset(owner,deleted)
+    assert isolated_database.datasets.find_one({'_id':deleted})['status']=='deleting'
+    recovery_service.recover_interrupted()
+    assert isolated_database.datasets.find_one({'_id':invalid})['status']=='quarantined'
+    assert (tmp_path/invalid/'original').read_bytes()==original
+    assert isolated_database.datasets.find_one({'_id':deleted})['status']=='deleted'
+    assert not (tmp_path/deleted).exists()

@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# Milestone 15A: test coverage tooling only.
+pytest-cov==7.0.0
+coverage==7.13.0

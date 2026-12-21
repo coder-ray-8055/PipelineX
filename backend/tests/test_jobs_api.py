@@ -79,6 +79,35 @@ def test_all_background_adapters_and_workflow_pause(tmp_path,monkeypatch):
     assert predictions["count"]==2 and "rows" not in predictions
     _,exported=execute({"kind":"export","settings":choice|{"request_id":uuid4().hex,"approved":True}})
     assert exported["reload_verified"] and request("GET",scope+"/exports/"+exported["id"]+"/download",raw=True)[0]==200
+    # Both options aliases must expose the exact verified baseline and optimized artifacts.
+    options=request("GET",scope+"/predictions/options")[1]
+    assert request("GET",scope+"/exports/options")[1]==options
+    assert {(row["auto_id"],row["optimization_id"]) for row in options}=={(auto,None),(auto,optimized["id"])}
+    artifact=folder/"automl"/auto/"optimization"/optimized["id"]/"model.joblib"
+    payload=artifact.read_bytes()
+    try:
+        artifact.write_bytes(payload+b"tamper")
+        assert {(row["auto_id"],row["optimization_id"]) for row in request("GET",scope+"/predictions/options")[1]}=={(auto,None)}
+    finally:
+        artifact.write_bytes(payload)
+    from backend.tests import test_datasets_api as helper
+    project=helper.PROJECT_ID
+    context=request("GET","/api/assistant/context?dataset_id="+dataset+"&version_id="+version)[1]
+    assert context["project_id"]==project
+    code,conversation,_=post("/api/projects/"+project+"/assistant/conversations",{"dataset_id":dataset,"version_id":version})
+    assert code==201,conversation
+    convo_path="/api/assistant/conversations/"+conversation["id"]
+    assert any(row["id"]==conversation["id"] for row in request("GET","/api/projects/"+project+"/assistant/conversations")[1])
+    suggestions=request("GET",convo_path+"/suggestions")[1]
+    assert "Which model led the comparison?" in suggestions
+    for question,kind,expected_id in (("Which model led the comparison?","automl",auto),
+                                      ("Did model improvement help?","optimization",optimized["id"]),
+                                      ("How did the independent check perform?","evaluation",evaluation["id"]),
+                                      ("What influences the saved predictions?","explanation",local_report["id"])):
+        code,answer,_=post(convo_path+"/messages",{"text":question,"request_id":uuid4().hex})
+        assert code==200,answer
+        assert answer["mode"]=="local"
+        assert any(fact["source_kind"]==kind and fact["source_id"]==expected_id for fact in answer["evidence"]),answer
 
 
 def test_reconcile_published_comparison_without_new_fit(tmp_path,monkeypatch):

@@ -14,12 +14,16 @@ PipelineX is an open-source platform for transparent, reproducible data science 
 | **Latest Completed Phase** | **Phase 14 — AI assistant and background job processing** |
 | **Completed Phases** | **15/16** (Phase 0 through Phase 14) |
 | **Overall Progress** | **93.75%** |
-| **Next Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
+| **Current Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
+| **Verified Phase 15 milestones** | **2/8** (15A system audit; 15B end-to-end testing) |
+| **Next Milestone** | **15C — Security hardening**, awaiting approval |
 | **Remaining Phases** | **1** |
-| **Last Updated** | December 19, 2026 |
+| **Last Updated** | December 21, 2026 |
 | **Development Status** | Active Development |
 
 Phase numbering starts at zero, so completing Phase 14 brings the completed phase count to 15.
+
+The latest verification passed 180 backend tests, 30 frontend helper tests and four real browser scenarios. See [Milestone 15B verification](docs/phase15b-verification.md) for reproduction instructions, coverage, numerical results and remaining limitations.
 
 ### Development roadmap checklist
 
