@@ -16,6 +16,11 @@ _settings = None
 def settings():
     uri = os.environ.get("PIPELINEX_MONGO_URI", "mongodb://127.0.0.1:27028/?replicaSet=pipelinex13")
     name = os.environ.get("PIPELINEX_DATABASE", "pipelinex13_dev")
+    if os.environ.get("PIPELINEX_ENV", "development") == "production":
+        authority = uri.split("://", 1)[-1].split("/", 1)[0]
+        credentials, separator, host = authority.rpartition("@")
+        if not separator or not host or not all(credentials.partition(":")[::2]):
+            raise DatasetError("Configure an authenticated production database connection.", 503)
     if not re.fullmatch(r"pipelinex_[a-zA-Z0-9_-]{1,48}|pipelinex13_[a-zA-Z0-9_-]{1,48}", name):
         raise DatasetError("Configure a dedicated PipelineX database.", 503)
     return uri, name

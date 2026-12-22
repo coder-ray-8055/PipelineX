@@ -143,9 +143,9 @@ class Dispatcher:
                 if item:
                     dispatch(item)
                     continue
-            except Exception:
+            except Exception as error:
                 # A database outage or failed receipt publication stops dispatch. Startup reconciliation handles ambiguity.
-                logger.exception("Background dispatcher stopped; restart after reviewing the operation ledger.")
+                logger.error("Background dispatcher stopped (%s); restart after reviewing the operation ledger.", type(error).__name__)
                 self.stop.set()
                 return
             self.stop.wait(.5)

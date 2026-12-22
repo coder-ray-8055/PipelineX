@@ -18,8 +18,8 @@ def run(folder, payload, reference, rows, source, recorded, selected, classes, l
             if before != joblib.hash(pipeline):
                 raise DatasetError("The fitted pipeline changed while generating the explanation.")
     except DatasetError as error:
-        write_json(folder/"result.json",{"error":str(error)})
+        write_json(folder/"result.json",{"error":str(error)},root=folder)
     except (ValueError,TypeError,IndexError,AttributeError,RuntimeError,NotImplementedError):
-        write_json(folder/"result.json",{"error":"SHAP could not verify this fitted model. Review its prepared inputs and fitted artifact."})
+        write_json(folder/"result.json",{"error":"SHAP could not verify this fitted model. Review its prepared inputs and fitted artifact."},root=folder)
     else:
-        write_json(folder/"result.json",{"result":result})
+        write_json(folder/"result.json",{"result":result},root=folder)

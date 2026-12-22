@@ -1,5 +1,7 @@
 """HTTP routes for local spreadsheet analysis."""
 import logging
+import asyncio
+from time import monotonic
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
@@ -21,8 +23,8 @@ def execute(operation, *args):
         return operation(*args)
     except DatasetError as error:
         raise HTTPException(error.status, str(error)) from None
-    except (OSError, ValueError):
-        logger.exception("Dataset operation failed")
+    except (OSError, ValueError) as error:
+        logger.warning("Dataset operation failed (%s)", type(error).__name__)
         raise HTTPException(500, "The workspace could not finish this request. Try again.") from None
 
 
@@ -39,14 +41,20 @@ async def upload(request: Request, project_id: str):
         raise HTTPException(415, "Choose a CSV or XLSX file to upload.")
     original_receive = request.receive
     consumed = 0
+    expired = False
+    deadline = monotonic() + config.limit("API_UPLOAD_TIMEOUT_SECONDS", 120)
 
     async def bounded_receive():
-        nonlocal consumed
-        message = await original_receive()
+        nonlocal consumed, expired
+        from starlette.formparsers import MultiPartException
+        try:
+            message = await asyncio.wait_for(original_receive(), max(0, deadline-monotonic()))
+        except TimeoutError:
+            expired = True
+            raise MultiPartException("The upload took too long.") from None
         consumed += len(message.get("body", b""))
         if consumed > config.UPLOAD_BYTES + 65_536:
             # Use the parser's cleanup path for any partially spooled files.
-            from starlette.formparsers import MultiPartException
             raise MultiPartException("This file exceeds the upload limit.")
         return message
 
@@ -65,6 +73,8 @@ async def upload(request: Request, project_id: str):
     except Exception as error:
         from starlette.exceptions import HTTPException as StarletteHTTPException
         if isinstance(error, StarletteHTTPException):
+            if expired:
+                raise HTTPException(408, "The upload took too long.") from None
             if consumed > config.UPLOAD_BYTES + 65_536:
                 raise HTTPException(413, "This file exceeds the upload limit.") from None
             raise HTTPException(400, "The upload could not be read. Choose one file and try again.") from None

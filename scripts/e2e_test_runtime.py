@@ -12,6 +12,8 @@ from time import monotonic
 from backend.main import app
 from backend.services import automl_service
 from backend.workers import dispatcher
+from backend.workers import job_registry
+import traceback
 
 
 control = Path(os.environ["PIPELINEX_E2E_CONTROL"]).resolve()
@@ -22,6 +24,7 @@ if (not os.environ["PIPELINEX_DATABASE"].startswith("pipelinex_15b_")
 
 original_compare = automl_service.compare
 original_dispatch = dispatcher.dispatch
+original_job_run = job_registry.run
 
 
 def gated_compare(*args, **kwargs):
@@ -44,5 +47,15 @@ def claim_contention(item):
     return original_dispatch(item)
 
 
+def report_synthetic_worker_failure(item):
+    try:
+        return original_job_run(item)
+    except Exception:
+        # All records in this guarded test runtime are synthetic.
+        traceback.print_exc()
+        raise
+
+
 automl_service.compare = gated_compare
 dispatcher.dispatch = claim_contention
+job_registry.run = report_synthetic_worker_failure

@@ -2,8 +2,6 @@
 from typing import Literal
 
 from fastapi import APIRouter, Query, Response
-from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
 
 from backend.schemas.cleaning import (Approval, Context, HistoryEvent, Plan, PreviewResult,
                                       Review, TargetChange, Version, VersionList)
@@ -14,45 +12,6 @@ from .datasets import execute
 
 router = APIRouter(prefix="/api/datasets/{dataset_id}", tags=["cleaning"])
 Sheet = Query(default=None, max_length=31)
-
-
-class CleaningBodyLimit:
-    """Bound JSON cleaning requests before deserialization, including chunked bodies."""
-
-    def __init__(self, app: ASGIApp, max_bytes: int = 1_000_000):
-        self.app = app
-        self.max_bytes = max_bytes
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        path = scope.get("path", "")
-        if not (scope["type"] == "http" and scope.get("method") in {"POST", "PATCH"}
-                and (path.startswith("/api/auth/") or path.startswith("/api/assistant/") or path.startswith("/api/jobs") or path.startswith("/api/projects") or
-                path.startswith("/api/datasets/") and ("/cleaning/" in path or path.endswith("/restore") or "/eda" in path or "/pipelines" in path or path.endswith(("/preprocessing", "/features", "/predictions/single", "/predictions/batch", "/exports"))))):
-            await self.app(scope, receive, send)
-            return
-        body = bytearray()
-        while True:
-            message = await receive()
-            if message["type"] == "http.disconnect":
-                return
-            chunk = message.get("body", b"")
-            if len(body) + len(chunk) > self.max_bytes:
-                response = JSONResponse({"detail": "This request is too large. Use fewer operations or columns."}, 413)
-                await response(scope, receive, send)
-                return
-            body.extend(chunk)
-            if not message.get("more_body"):
-                break
-        delivered = False
-
-        async def replay():
-            nonlocal delivered
-            if delivered:
-                return await receive()
-            delivered = True
-            return {"type": "http.request", "body": bytes(body), "more_body": False}
-
-        await self.app(scope, replay, send)
 
 
 @router.get("/cleaning/recommendations", response_model=Review)

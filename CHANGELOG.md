@@ -4,6 +4,13 @@
 
 Phase 14 is complete, bringing PipelineX to **15 of 16 phases (93.75%)**.
 
+### Phase 15 — Milestone 15C (verified for review)
+
+- Hardened API request sizes, time budgets, rate and concurrency admission; redacted validation errors and added explicit production origin/host configuration and private-response headers.
+- Added private-storage containment, fitted-model and export path validation, disk headroom checks and bounded external evidence-provider responses without changing ML algorithms.
+- Updated PyMongo to 4.18.3 and project pip to 26.2; Python and frontend dependency advisory checks returned no known findings at audit time.
+- Verified the full existing backend suite plus focused security tests, real desktop/mobile workflows and ownership boundaries across the 118-route inventory. Reported 223 passing automated cases and one Windows symlink creation skip, separately verifying real junction rejection. See the security audit for limits and the transient workflow observation. Public deployment and operational hardening remain pending.
+
 ### Phase 14
 
 - Added MongoDB-backed background jobs, owner-scoped status and persistent results, atomic dispatch, safe cancellation and restart reconciliation.

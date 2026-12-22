@@ -48,3 +48,21 @@ def test_disabled_without_key_and_provider_failure(monkeypatch):
         def select(self,*args): raise TimeoutError("private exception")
     response=providers.assist({"mode":"local","text":"Local","evidence":[FACT]},"data",Failure())
     assert response["mode"]=="local" and "private exception" not in response["provider_notice"]
+
+
+def test_oversized_external_response_falls_back(monkeypatch):
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self, size):
+            assert size == 32769
+            return b" " * size
+
+    class Opener:
+        def open(self, *args, **kwargs): return Response()
+
+    monkeypatch.setattr(providers, "build_opener", lambda *args: Opener())
+    local = {"mode": "local", "text": "Verified local results", "evidence": [FACT]}
+    result = providers.assist(local, "data", providers.OpenAIProvider("configured-model", "synthetic-key"))
+    assert result["mode"] == "local" and result["evidence"] == [FACT]
+    assert "provider_notice" in result

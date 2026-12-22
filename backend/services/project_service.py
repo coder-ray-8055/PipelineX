@@ -69,6 +69,8 @@ def authorize_dataset(owner,key):
 def upload(owner,project_id,filename,payload,sheet):
     key=uuid4().hex
     size=len(payload)
+    owned("projects",project_id,owner)
+    files.storage_admission(size)
     from .experiment_service import size_of_owner
     if size_of_owner(owner)+size>MAX_USER_BYTES:
         raise DatasetError("Your account has reached its dataset storage limit.",413)
@@ -93,7 +95,7 @@ def upload(owner,project_id,filename,payload,sheet):
 
 
 def finalize_upload(owner,key,metadata):
-    checksum=file_identity(files.directory(key)/"original")
+    checksum=file_identity(files.private_path(files.directory(key)/"original"))
     def publish(db,session):
         record=db.datasets.find_one({"_id":key,"owner_id":owner,"status":"publishing"},session=session)
         if not record:

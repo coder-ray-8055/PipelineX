@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 from backend.api.datasets import router as datasets_router
-from backend.api.cleaning import CleaningBodyLimit, router as cleaning_router
+from backend.api.cleaning import router as cleaning_router
 from backend.api.eda import router as eda_router
 from backend.api.preprocessing import router as preprocessing_router
 from backend.api.features import router as features_router
@@ -34,6 +35,7 @@ from backend.services import project_service
 from backend.services import experiment_service, recovery_service
 from backend.workers.dispatcher import Dispatcher, ownership, recover_jobs
 from backend.engines.data_intelligence.loader import DatasetError
+from backend.core import security
 from pymongo.errors import PyMongoError
 from starlette.concurrency import run_in_threadpool
 
@@ -42,21 +44,8 @@ logger = logging.getLogger("pipelinex.api")
 
 
 def local_cors_origins() -> list[str]:
-    """Return configured localhost origins; reject wildcard and remote origins."""
-    configured = os.getenv(
-        "BACKEND_CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
-    )
-    origins = [origin.strip().rstrip("/") for origin in configured.split(",") if origin.strip()]
-    allowed_hosts = {"localhost", "127.0.0.1"}
-    for origin in origins:
-        if origin == "*":
-            raise ValueError("Wildcard CORS origins are not allowed.")
-        scheme, separator, authority = origin.partition("://")
-        host = authority.split(":", 1)[0].strip("[]")
-        if not separator or scheme not in {"http", "https"} or host not in allowed_hosts:
-            raise ValueError(f"CORS origin must use localhost or 127.0.0.1: {origin}")
-    return origins
+    """Return explicit browser origins for the selected environment."""
+    return security.origins()
 
 
 @asynccontextmanager
@@ -80,9 +69,18 @@ app = FastAPI(
     description="Local development API for PipelineX.",
     version="0.1.0",
     lifespan=lifespan,
+    docs_url=None if security.production() else "/docs",
+    redoc_url=None if security.production() else "/redoc",
+    openapi_url=None if security.production() else "/openapi.json",
+    debug=False,
 )
-app.add_middleware(CleaningBodyLimit)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=security.allowed_hosts())
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, error: RequestValidationError):
+    # Pydantic's default error payload includes rejected input (including passwords).
+    return JSONResponse({"detail": "Check the supplied information and try again."}, status_code=422)
 
 
 @app.middleware("http")
@@ -101,6 +99,7 @@ async def restrict_cross_origin_writes(request: Request, call_next):
             token = request.cookies.get(auth_service.COOKIE)
             user, session = await run_in_threadpool(auth_service.current, token)
             request.state.user = user
+            security.account_admission(user["id"], write)
             if write:
                 auth_service.check_csrf(token, session, request.headers.get("x-csrf-token"))
             if path.startswith("/api/datasets/"):
@@ -125,6 +124,7 @@ async def restrict_cross_origin_writes(request: Request, call_next):
         return JSONResponse({"detail": "The workspace database is unavailable."}, status_code=503)
 
 
+app.add_middleware(security.RequestSecurity)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=local_cors_origins(),

@@ -56,7 +56,10 @@ class OpenAIProvider:
         request=Request("https://api.openai.com/v1/responses",data=json.dumps(payload).encode(),method="POST",
             headers={"Authorization":"Bearer "+self.key,"Content-Type":"application/json"})
         with build_opener(NoRedirect()).open(request,timeout=20) as response:
-            output=json.loads(response.read(32769))
+            raw=response.read(32769)
+        if len(raw)>32768:
+            raise ValueError("Provider response exceeded the supported limit")
+        output=json.loads(raw)
         if output.get("status")!="completed": raise ValueError("Provider response incomplete")
         content=[part["text"] for item in output.get("output",[]) if item.get("type")=="message"
                  for part in item.get("content",[]) if part.get("type")=="output_text"]

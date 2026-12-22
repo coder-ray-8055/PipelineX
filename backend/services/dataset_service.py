@@ -14,14 +14,50 @@ from backend.engines.data_intelligence.loader import DatasetError
 LOCK = RLock()
 
 
+def storage_admission(required_bytes=0):
+    """Reserve operational disk headroom before admitting new private outputs."""
+    root = config.STORAGE.absolute()
+    while not root.exists():
+        root = root.parent
+    try:
+        available = shutil.disk_usage(root).free
+    except OSError:
+        raise DatasetError("The private storage is unavailable.", 503) from None
+    if available < config.limit("API_MIN_FREE_STORAGE_BYTES", 256_000_000) + required_bytes:
+        raise DatasetError("Private storage is nearly full. Remove unused results and try again.", 507)
+
+
+def private_path(path: Path, *, root: Path | None = None) -> Path:
+    """Reject links and paths escaping the configured private storage root."""
+    root = (root if root is not None else config.STORAGE).absolute()
+    path = path.absolute()
+    try:
+        if root.is_symlink() or root.is_junction():
+            raise ValueError
+        relative = path.relative_to(root)
+        if ".." in relative.parts:
+            raise ValueError
+        current = root
+        for part in relative.parts:
+            current = current / part
+            if current.is_symlink() or current.is_junction():
+                raise ValueError
+        if not path.resolve().is_relative_to(root.resolve()):
+            raise ValueError
+    except (ValueError, OSError, RuntimeError):
+        raise DatasetError("The saved resource is outside the trusted workspace storage.", 409) from None
+    return path
+
+
 def directory(dataset_id: str) -> Path:
     if not re.fullmatch(r"[0-9a-f]{32}", dataset_id):
         raise DatasetError("This dataset was not found.", 404)
-    return config.STORAGE / dataset_id
+    return private_path(config.STORAGE / dataset_id)
 
 
-def write_json(path: Path, value: dict) -> None:
-    temporary = path.with_suffix(".tmp")
+def write_json(path: Path, value: dict, *, root: Path | None = None) -> None:
+    path = private_path(path, root=root)
+    temporary = private_path(path.with_suffix(".tmp"), root=root)
     try:
         temporary.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False), encoding="utf-8")
         temporary.replace(path)
@@ -31,7 +67,7 @@ def write_json(path: Path, value: dict) -> None:
 
 def read_json(path: Path, message: str) -> dict:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(private_path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise DatasetError(message, 404) from None
 
@@ -69,7 +105,7 @@ def metadata(dataset_id: str) -> dict:
 
 
 def table(dataset_id: str, info: dict, sheet: str | None):
-    return loader.load((directory(dataset_id) / "original").read_bytes(),
+    return loader.load(private_path(directory(dataset_id) / "original").read_bytes(),
                        loader.file_extension(info["filename"]), sheet)
 
 

@@ -40,7 +40,10 @@ def csv_rows(data: bytes):
         if encoding == "utf-16":
             raise DatasetError("This UTF-16 file could not be read.") from None
         encoding = "cp1252"
-        content = data.decode(encoding, errors="strict")
+        try:
+            content = data.decode(encoding, errors="strict")
+        except UnicodeDecodeError:
+            raise DatasetError("This file uses an unsupported text encoding.") from None
     if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", content):
         raise DatasetError("This file does not look like CSV text.")
     if re.match(r"\s*<(?:!doctype|html|\?xml)\b", content, re.IGNORECASE):

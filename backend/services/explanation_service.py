@@ -109,7 +109,7 @@ def create(dataset_id,version_id,sheet,request):
             if sum(1 for _ in root(context).glob("*.json"))>=MAX_RUNS:
                 raise DatasetError("Remove an older saved explanation before creating another.",409)
         with TemporaryDirectory(prefix=".shap-",dir=config.STORAGE) as temporary:
-            working = Path(temporary)
+            working = datasets.private_path(Path(temporary))
             timeout,code = optimization_worker.isolated(explanation_worker.run,(working,payload,reference,rows,spec,lineage,
                        request.selected_class,meta["classes"],request.scope=="local"),DEADLINE)
             if timeout:

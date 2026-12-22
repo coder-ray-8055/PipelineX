@@ -48,6 +48,8 @@ def reserve(owner,dataset,method,path,request_id=None, *, job_id=None, db_sessio
     def begin(db,session):
         source=owned("datasets",dataset,owner,db=db,session=session)
         owned("projects",source["project_id"],owner,db=db,session=session)
+        if method!="DELETE":
+            files.storage_admission()
         db.users.update_one({"_id":owner},{"$inc":{"operation_revision":1}},session=session)
         db.datasets.update_one({"_id":dataset,"status":"active"},{"$inc":{"operation_revision":1}},session=session)
         db.projects.update_one({"_id":source["project_id"],"status":"active"},{"$inc":{"operation_revision":1}},session=session)
@@ -210,7 +212,10 @@ def detail(owner,project,key):
     if not item:
         raise DatasetError("This experiment was not found.",404)
     project_service.authorize_dataset(owner,item["dataset_id"])
-    path=files.directory(item["dataset_id"])/item["relative_path"]
+    folder=files.directory(item["dataset_id"])
+    path=files.private_path(folder/item["relative_path"])
+    if not path.is_relative_to(folder):
+        raise DatasetError("The saved result is unavailable or has changed.",409)
     if not path.is_file() or file_identity(path)!=item["checksum"]:
         raise DatasetError("The saved result is unavailable or has changed.",409)
     return summarize(item)|{"details":json.loads(item["detail"]),"checksum":item["checksum"]}

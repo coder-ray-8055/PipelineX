@@ -106,7 +106,7 @@ def create(dataset_id, version_id, sheet, source_id, request):
                 seal = None
             folds = optimization.saved_folds(records, groups, labels, run["folds"], run["task"])
         with TemporaryDirectory(prefix=".optimization-", dir=config.STORAGE) as temporary:
-            folder = Path(temporary)
+            folder = datasets.private_path(Path(temporary))
             timed_out, state = optimization_worker.execute(folder, train, labels, source, folds,
                                                             candidate, configurations, run["direction"])
             trials = state["trials"]

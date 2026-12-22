@@ -22,7 +22,7 @@ DEADLINE=config.limit("PREDICTION_DEADLINE_SECONDS",45)
 
 def path_for(dataset,kind,key=None):
     folder=datasets.directory(dataset)/kind
-    return folder/(key+".json") if key else folder
+    return datasets.private_path(folder/(key+".json") if key else folder)
 
 
 def bind(dataset,version,sheet,body):
@@ -105,7 +105,7 @@ def preview(dataset,version,sheet,selection,payload,types):
 
 def execute_worker(payload,frame,schema,package=None):
     with TemporaryDirectory(prefix=".predict-",dir=config.STORAGE) as temp:
-        working=Path(temp)
+        working=datasets.private_path(Path(temp))
         timeout,code=optimization_worker.isolated(prediction_worker.run,(working,payload,frame,schema,package),DEADLINE)
         if timeout:
             raise DatasetError(f"Prediction exceeded the {DEADLINE}-second processing limit.",408)

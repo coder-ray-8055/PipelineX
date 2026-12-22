@@ -87,10 +87,13 @@ def training_provenance(context, dataset_id, version_id, auto_id, optimization_i
 
 
 def verified_artifact(folder, meta):
-    artifact = folder / "model.joblib"
+    artifact = datasets.private_path(folder / "model.joblib")
     if artifact.stat().st_size > MAX_BYTES:
         raise DatasetError("The saved fitted pipeline exceeds the supported size limit.",413)
-    payload = artifact.read_bytes()
+    with artifact.open("rb") as stream:
+        payload = stream.read(MAX_BYTES + 1)
+    if len(payload) > MAX_BYTES:
+        raise DatasetError("The saved fitted pipeline exceeds the supported size limit.",413)
     if sha256(payload).hexdigest() != meta["artifact"]:
         raise DatasetError("The fitted model failed its original checksum. Create a fresh fitted model.",409)
     return payload

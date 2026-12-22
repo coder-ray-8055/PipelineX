@@ -70,7 +70,7 @@ def create(dataset,version,sheet,body):
             # Use only the attested original training projection to verify the package.
             frame=train[[field["name"] for field in contract["fields"]]].iloc[:8].copy()
         with TemporaryDirectory(prefix=".export-",dir=config.STORAGE) as temp:
-            package=Path(temp)/"model.zip"
+            package=datasets.private_path(Path(temp)/"model.zip")
             with ZipFile(package,"w",compression=ZIP_DEFLATED) as archive:
                 for name,data in files(payload,contract,meta,spec,run).items():
                     archive.writestr(name,data)
@@ -100,7 +100,7 @@ def create(dataset,version,sheet,body):
 def download(dataset,version,sheet,key):
     with datasets.LOCK:
         report=predictions.read(dataset,version,sheet,"exports",key)
-        data=predictions.path_for(dataset,"exports",key).with_suffix(".zip").read_bytes()
+        data=datasets.private_path(predictions.path_for(dataset,"exports",key).with_suffix(".zip")).read_bytes()
         if sha256(data).hexdigest()!=report["checksum"]:
             raise DatasetError("The export checksum does not match.",409)
         return data

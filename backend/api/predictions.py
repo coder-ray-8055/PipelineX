@@ -2,11 +2,16 @@
 import csv
 import io
 import json
+import asyncio
+from time import monotonic
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException
+from starlette.requests import ClientDisconnect
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from backend.core import config
 
 from backend.schemas.prediction import Batch, Export, ModelSelection, Single
 from backend.schemas.feature_engineering import RunId
@@ -65,12 +70,18 @@ async def preview(dataset_id:str,version_id:str,request:Request,sheet:Sheet=None
     if not request.headers.get("content-type","").lower().startswith("multipart/form-data;"):
         raise HTTPException(415,"Choose a CSV file.")
     consumed=0
+    expired=False
+    deadline=monotonic()+config.limit("API_UPLOAD_TIMEOUT_SECONDS",120)
     async def receive():
-        nonlocal consumed
-        message=await request.receive()
+        nonlocal consumed,expired
+        try:
+            message=await asyncio.wait_for(request.receive(),max(0,deadline-monotonic()))
+        except TimeoutError:
+            expired=True
+            raise MultiPartException("The upload took too long.") from None
         consumed+=len(message.get("body",b""))
         if consumed>MAX_UPLOAD+65536:
-            raise MultiPartException("The prediction upload exceeds 10 MB.")
+            raise MultiPartException("The prediction upload exceeds the supported size.")
         return message
     bounded=Request(request.scope,receive)
     try:
@@ -84,9 +95,19 @@ async def preview(dataset_id:str,version_id:str,request:Request,sheet:Sheet=None
                 raise ValueError
             data=await file.read(MAX_UPLOAD+1)
             return await run_in_threadpool(execute,service.preview,dataset_id,version_id,sheet,selection,data,types)
-    except HTTPException:
+    except StarletteHTTPException:
+        if expired:
+            raise HTTPException(408,"The upload took too long.") from None
+        if consumed>MAX_UPLOAD+65536:
+            raise HTTPException(413,"The prediction upload exceeds the supported size.") from None
         raise
+    except ClientDisconnect:
+        raise HTTPException(400,"The upload was interrupted.") from None
     except (MultiPartException,ValueError,TypeError):
+        if expired:
+            raise HTTPException(408,"The upload took too long.") from None
+        if consumed>MAX_UPLOAD+65536:
+            raise HTTPException(413,"The prediction upload exceeds the supported size.") from None
         raise HTTPException(422,"Check the CSV upload, model and column type choices.") from None
 
 

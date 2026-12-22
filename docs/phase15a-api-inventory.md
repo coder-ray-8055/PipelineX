@@ -166,3 +166,130 @@ FastAPI also registers public GET/HEAD `/openapi.json`, `/docs`, `/docs/oauth2-r
 ## Shared limits
 
 Current defaults: uploaded dataset 25 MB, 100,000 rows, 150 columns, 1,000,000 cells, 100 MB expanded workbook; prediction preview 10 MB, 10,000 rows, 500,000 cells; AutoML 10,000 rows/500,000 cells; EDA, cleaning, preparation, feature, evaluation, explanation, workflow and export per-artifact limits are in their respective services and `.env.example`. Account limits include 50 projects, 50 datasets, 500 MB storage admission, 8 active operation receipts, 2,000 retained receipts/jobs and 8 active jobs. Assistant limits include 50 conversations, 40 messages each, and a 2,000-character question. These are capacity limits and not generally request-rate limits.
+
+## 15C security execution matrix
+
+The original table above is the 15A snapshot. The new common request envelope applies to all API writes (1 MB JSON by default, separate capped multipart budgets, time limits) and authenticated reads/writes (global, source and account rate budgets, concurrent request admission). Private responses include no-store and security headers; public API documentation is disabled in production mode. These controls supersede route-specific omissions in the original inventory.
+
+Each row records the actual scope of the deterministic security regression. Protected routes are checked without a session. Dataset routes are also checked with a real foreign dataset ID and a malformed dataset ID. Project/job/conversation routes use a real foreign parent object and valid request bodies where required. A denial at the parent boundary does not establish every nested artifact validity or parameter branch. The 15B real browser and existing engine/API tests provide additional representative valid-artifact evidence.
+
+| Method | Path | Anonymous or public | Object isolation evidence |
+|---|---|---|---|
+| GET | `/api/health` | Public by design; positive test | No foreign object ID |
+| POST | `/api/projects/{project_id}/assistant/conversations` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/projects/{project_id}/assistant/conversations` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/assistant/conversations/{key}` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/assistant/conversations/{key}/suggestions` | 401 asserted | 404 on foreign parent/resource ID |
+| POST | `/api/assistant/conversations/{key}/messages` | 401 asserted | 404 on foreign parent/resource ID |
+| DELETE | `/api/assistant/conversations/{key}` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/assistant/status` | 401 asserted | No caller-selected foreign object ID; own-account or service metadata |
+| GET | `/api/assistant/context` | 401 asserted | Foreign dataset context denied |
+| POST | `/api/auth/register` | Public by design; positive test | No foreign object ID |
+| POST | `/api/auth/login` | Public by design; positive test | No foreign object ID |
+| GET | `/api/auth/me` | 401 asserted | No caller-selected foreign object ID; own-account or service metadata |
+| GET | `/api/auth/csrf` | 401 asserted | No caller-selected foreign object ID; own-account or service metadata |
+| POST | `/api/auth/logout` | 401 asserted | No caller-selected foreign object ID; own-account or service metadata |
+| POST | `/api/auth/change-password` | 401 asserted | No caller-selected foreign object ID; own-account or service metadata |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/automl` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/automl` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/automl/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/automl/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/cleaning/recommendations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/cleaning/target` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/cleaning/preview` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/cleaning/apply` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/profile` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/preview` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/restore` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/download` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/history` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/limits` | 401 asserted | No caller-selected foreign object ID; own-account or service metadata |
+| POST | `/api/datasets` | 401 asserted | Foreign project upload denied |
+| GET | `/api/datasets/{dataset_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/profile` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/profile` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/preview` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/eda` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/eda` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/eda/recommendations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/eda/charts` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/eda/charts/{chart_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/eda/charts/{chart_id}/download` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/evaluations/options` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/evaluations/confirmations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/evaluations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/evaluations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/evaluations/{report_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/evaluations/{report_id}/predictions` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/evaluations/{report_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/projects/{project_id}/experiments` | 401 asserted | 404 on foreign parent/resource ID |
+| POST | `/api/projects/{project_id}/experiments/compare` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/projects/{project_id}/experiments/operations` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/projects/{project_id}/experiments/{experiment_id}` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/explanations/options` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/explanations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/explanations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/explanations/{report_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/explanations/{report_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/features/recommendations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/features` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/features` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/features/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/features/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/projects/{project_id}/jobs` | 401 asserted | 404 on foreign parent/resource ID |
+| POST | `/api/jobs` | 401 asserted | Foreign dataset job denied |
+| GET | `/api/projects/{project_id}/jobs` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/jobs` | 401 asserted | Account-filtered list |
+| GET | `/api/jobs/{job_id}` | 401 asserted | 404 on foreign parent/resource ID |
+| POST | `/api/jobs/{job_id}/cancel` | 401 asserted | 404 on foreign parent/resource ID |
+| POST | `/api/jobs/{job_id}/retry` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/jobs/{job_id}/result` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/automl/{source_id}/optimization/options` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/automl/{source_id}/optimization` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/automl/{source_id}/optimization` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/automl/{source_id}/optimization/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/automl/{source_id}/optimization/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/pipelines/compatible-evaluations/{version_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/pipelines` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/pipelines` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/pipelines/{pipeline_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| PATCH | `/api/datasets/{dataset_id}/pipelines/{pipeline_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/pipelines/{pipeline_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/pipelines/{pipeline_id}/validate` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/pipelines/{pipeline_id}/runs` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/pipelines/{pipeline_id}/runs` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/pipelines/{pipeline_id}/runs/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/pipelines/{pipeline_id}/runs/{run_id}/steps` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/options` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/exports/options` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/schema` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/template` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/single` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/batch/preview` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/batch` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/predictions` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/batch/previews` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/{key}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/{key}/preview` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/{key}/download` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/{key}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/predictions/batch/previews/{key}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/exports` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/exports` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/exports/{key}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/exports/{key}/download` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/exports/{key}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/preprocessing/recommendations` | 401 asserted | 404 on foreign and malformed dataset ID |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/preprocessing` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/preprocessing/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| DELETE | `/api/datasets/{dataset_id}/versions/{version_id}/preprocessing/{run_id}` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/datasets/{dataset_id}/versions/{version_id}/preprocessing` | 401 asserted | 404 on foreign and malformed dataset ID |
+| GET | `/api/projects` | 401 asserted | Account-filtered list |
+| POST | `/api/projects` | 401 asserted | No caller-selected foreign object ID; own-account or service metadata |
+| GET | `/api/projects/{project_id}` | 401 asserted | 404 on foreign parent/resource ID |
+| PATCH | `/api/projects/{project_id}` | 401 asserted | 404 on foreign parent/resource ID |
+| GET | `/api/projects/{project_id}/datasets` | 401 asserted | 404 on foreign parent/resource ID |
+| DELETE | `/api/projects/{project_id}` | 401 asserted | 404 on foreign parent/resource ID |

@@ -20,7 +20,7 @@ def run(directory,payload,frame,contract,package=None):
                     exported=archive.read("model.joblib")
                 if exported!=payload or predict(joblib.load(BytesIO(exported)),frame,contract)!=result:
                     raise DatasetError("The exported pipeline did not reproduce its predictions.",409)
-        write_json(directory/"result.json",{"predictions":result})
+        write_json(directory/"result.json",{"predictions":result},root=directory)
     except (ValueError,TypeError,KeyError,AttributeError,RuntimeError,OverflowError) as error:
         write_json(directory/"result.json",{"error":str(error) if isinstance(error,DatasetError)
-                   else "The fitted model could not predict these inputs. Review the input schema."})
+                   else "The fitted model could not predict these inputs. Review the input schema."},root=directory)

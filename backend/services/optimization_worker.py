@@ -25,7 +25,7 @@ def run_worker(folder, frame, labels, source, folds, candidate, configurations, 
         nonlocal sequence
         sequence += 1
         # Immutable checkpoints avoid replacing a recently published file on Windows.
-        write_json(folder / f"checkpoint-{sequence:03}.json", state)
+        write_json(folder / f"checkpoint-{sequence:03}.json", state, root=folder)
 
     def model(parameters):
         return automl.estimator(plan["task"], candidate["id"], plan["seed"]).set_params(**parameters)
