@@ -5,7 +5,7 @@ from pymongo.errors import CollectionInvalid, PyMongoError
 from backend.engines.data_intelligence.loader import DatasetError
 from .connection import database
 
-VERSION = 3
+VERSION = 4
 # User-facing documents are validated in Pydantic as well as at this boundary.
 REQUIRED = {
     "users": {"email": "string", "password_hash": "string", "display_name": "string", "created_at": "date"},
@@ -65,6 +65,7 @@ def migrate(db=None):
         db.jobs.create_index([("status", ASCENDING), ("created_at", ASCENDING)])
         db.jobs.create_index([("owner_id", ASCENDING), ("execution_fingerprint", ASCENDING), ("status", ASCENDING)])
         db.jobs.create_index([("owner_id", ASCENDING), ("project_id", ASCENDING), ("created_at", DESCENDING)])
+        db.jobs.create_index([("owner_id", ASCENDING), ("created_at", DESCENDING)])
         db.jobs.create_index([("dataset_id", ASCENDING), ("status", ASCENDING)])
         db.rate_limits.create_index("expires_at", expireAfterSeconds=0)
         for version in range(1, VERSION+1):

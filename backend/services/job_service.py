@@ -38,8 +38,15 @@ def list_jobs(owner,project=None,limit=50):
     if project:
         owned("projects",project,owner)
         query["project_id"]=project
-    return [public(item) for item in database().jobs.find(query).sort("created_at",-1).limit(limit)
-            if database().datasets.find_one({"_id":item["dataset_id"],"owner_id":owner,"status":"active"})]
+    db=database()
+    # Limit the history before filtering, as before. Fetch only public fields,
+    # and check all referenced active datasets in one owner-qualified query.
+    items=list(db.jobs.find(query, {name:1 for name in PUBLIC | {"_id"}}).sort("created_at",-1).limit(limit))
+    if not items:
+        return []
+    active={item["_id"] for item in db.datasets.find({"_id":{"$in":list({item["dataset_id"] for item in items})},
+           "owner_id":owner,"status":"active"},{"_id":1})}
+    return [public(item) for item in items if item["dataset_id"] in active]
 
 
 def submit(owner, body:JobRequest, project=None, source_references=None):

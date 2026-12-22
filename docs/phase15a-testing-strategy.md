@@ -73,3 +73,12 @@ Use the Node test runner for pure helpers and Playwright for rendered component 
 - Backend statement and branch coverage must not regress from the corrected 15A measured baseline without a documented reason. Provisional suite goals of 85% statements and 75% branches guide prioritization, with explicit gates on security and data-integrity scenarios even if aggregate percentages are higher or lower. Do not write low-value tests simply to hit a number.
 - Frontend helper coverage should not regress. React component coverage must be assessed by a real browser suite in 15B; Node imported-module percentages do not measure the UI.
 - All route families require documented method-level ownership/approval tests and actual live startup/health/restart checks. Production acceptance additionally requires the security, performance, deployment and restoration gates recorded in the risk register and measurement plan.
+
+## Open release checklist following 15D
+
+- [ ] Re-audit Pillow CVE-2026-137940 and apply a compatible patched dependency when available. The 15D assessment found no production ImageMath use or TIFF upload endpoint.
+- [ ] Investigate the historical spontaneous paused-workflow interruption (R26). Its root cause remains unknown despite successful subsequent recovery checks.
+- [ ] Repeat expensive end-to-end benchmarks under representative workloads to establish reliable resource and latency budgets.
+- [ ] Verify production capacity and concurrent workloads while ML training is active, including memory, CPU, storage and recovery limits.
+
+See the [risk register](phase15a-risk-register.md) and [15D verification report](phase15d-verification.md) for evidence and outstanding release boundaries.

@@ -12,7 +12,7 @@ def issue(code: str, columns: list[str], count: int, explanation: str, action: s
 
 
 def detect(name: str, values: pd.Series, column: dict, kinds: set[str],
-           invalid_dates: int, date_styles: int, numbers: pd.Series) -> list[dict]:
+           invalid_dates: int, date_styles: int, numbers: pd.Series, *, string_counts=None) -> list[dict]:
     result = []
 
     def add(code, count, explanation, action, severity="review", **details):
@@ -32,14 +32,16 @@ def detect(name: str, values: pd.Series, column: dict, kinds: set[str],
     if len(kinds) > 1:
         add("mixed", n, "This column contains different types of information.",
             "Check whether the entries should use a common format.", types=sorted(kinds))
-    strings = [v for v in values if isinstance(v, str)]
-    add("whitespace", sum(v != v.strip() or bool(re.search(r"\s{2,}", v)) for v in strings),
+    strings = string_counts if string_counts is not None else Counter(v for v in values if isinstance(v, str))
+    add("whitespace", sum(count for value, count in strings.items() if value != value.strip() or re.search(r"\s{2,}", value)),
         "Some entries contain extra spaces.", "Review spacing before grouping these values.")
     if column["role"] in {"category", "boolean"}:
-        aliases: dict[str, Counter] = {}
-        for value in strings:
-            aliases.setdefault(" ".join(value.split()).casefold(), Counter())[value] += 1
-        add("category_format", sum(sum(group.values()) for group in aliases.values() if len(group) > 1),
+        aliases: dict[str, tuple[int, int]] = {}
+        for value, count in strings.items():
+            key = " ".join(value.split()).casefold()
+            distinct, total = aliases.get(key, (0, 0))
+            aliases[key] = distinct+1, total+count
+        add("category_format", sum(total for distinct, total in aliases.values() if distinct > 1),
             "Some labels differ only in capitalization or spaces.", "Check whether these labels mean the same thing.")
     if invalid_dates or date_styles > 1:
         add("date_format", n if date_styles > 1 else invalid_dates,

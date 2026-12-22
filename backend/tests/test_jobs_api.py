@@ -7,6 +7,33 @@ from uuid import uuid4
 import pytest
 
 
+def test_job_history_batch_keeps_limit_order_and_ownership(isolated_database):
+    from datetime import timedelta
+    from backend.database.repository import now
+    from backend.tests.conftest import make_actor
+
+    owner, project, headers = make_actor(isolated_database)
+    other, other_project, _ = make_actor(isolated_database)
+    stamp = now()
+    active, removed, foreign = [uuid4().hex for _ in range(3)]
+    isolated_database.datasets.insert_many([
+        {"_id":key,"owner_id":actor,"project_id":p,"status":status,"created_at":stamp}
+        for key, actor, p, status in [(active,owner,project,"active"),(removed,owner,project,"deleted"),
+                                     (foreign,other,other_project,"active")]])
+    identities=[]
+    for index, dataset in enumerate([active, active, foreign, removed, active]):
+        key=uuid4().hex
+        identities.append(key)
+        isolated_database.jobs.insert_one({"_id":key,"owner_id":owner,"project_id":project,"dataset_id":dataset,
+            "status":"succeeded","request_id":uuid4().hex,"created_at":stamp+timedelta(seconds=index),
+            "kind":"automl","configuration":{"private":"never returned"}})
+    for route in ("/api/jobs",f"/api/projects/{project}/jobs"):
+        status, result, _ = request("GET",route+"?limit=4",auth_headers=headers)
+        assert status==200
+        assert [item["id"] for item in result]==[identities[4],identities[1]]
+        assert all("configuration" not in item for item in result)
+
+
 def test_real_queued_model_comparison(tmp_path,monkeypatch):
     monkeypatch.setattr(config,"STORAGE",tmp_path)
     root,_,_=fixture_file(data=b"x,z,answer\n"+b"".join(f"{i},{i%7},{i*2+5}\n".encode() for i in range(1,40)))

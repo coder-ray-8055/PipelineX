@@ -4,7 +4,14 @@
 
 Phase 14 is complete, bringing PipelineX to **15 of 16 phases (93.75%)**.
 
-### Phase 15 — Milestone 15C (verified for review)
+### Phase 15 — Milestone 15D (accepted for the supported local runtime)
+
+- Added repeatable isolated performance tooling for deterministic 1k/10k/50k/100k workloads, sampled CPU/RSS, Mongo execution plans, and exact artifact equivalence checks.
+- Reused string frequencies and compact duplicate-row identities in descriptive profiling, and batched active-dataset ownership checks for job history with an additive owner/date index (Mongo migration 4).
+- Reduced the measured 100k-row profile median by 66.5% and global job-history median latency by 72.8% on the reference workstation. Preserved exact source and ML results, model settings, provenance and resource limits.
+- Verified 192 backend tests, 30 frontend tests, four real browser scenarios and three additional job recovery repeats. The existing Windows symlink skip and remaining advisory, historical interruption and deployment limitations are documented.
+
+### Phase 15 — Milestone 15C (accepted)
 
 - Hardened API request sizes, time budgets, rate and concurrency admission; redacted validation errors and added explicit production origin/host configuration and private-response headers.
 - Added private-storage containment, fitted-model and export path validation, disk headroom checks and bounded external evidence-provider responses without changing ML algorithms.

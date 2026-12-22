@@ -71,6 +71,37 @@ def test_numerical_and_serialization():
     assert analyze(clean, "understand")["quality"]["overall"] == 100
 
 
+def test_frequency_aggregation_preserves_exact_counts_types_and_statistics():
+    import pandas as pd
+    frame = pd.DataFrame({
+        "category": [" Café ", "café", "A", "A", " Café ", "café", "B", None],
+        "numeric": ["2", "4", "2", "4", "2", "4", "2", None],
+        "date": ["2024-01-01"]*6+["2024-99-99", "01/02/2024"],
+        "mixed": [True, 1, "1", False, 0, "0", True, 1],
+    }, dtype=object)
+    result = analyze(frame, "number")
+    category, numeric, dates, mixed = result["columns"]
+    assert category["examples"] == [" Café ", "café", "A", "B"]
+    assert category["frequent"] == [{"value":" Café ","count":2},{"value":"café","count":2},
+                                     {"value":"A","count":2},{"value":"B","count":1}]
+    assert numeric["numeric"]["mean"] == pytest.approx(20/7)
+    assert numeric["numeric"]["median"] == 2
+    assert dates["role"] == "date" and dates["unique"] == 3
+    assert mixed["unique"] == 6 and mixed["parsed_type"] == "bool, int, str"
+    findings = {(item["columns"][0], item["type"]):item for item in result["issues"] if item["columns"]}
+    assert findings[("category","whitespace")]["count"] == 2
+    assert findings[("category","category_format")]["count"] == 4
+    assert findings[("date","date_format")]["details"]["unreadable"] == 1
+    assert findings[("date","date_format")]["details"]["formats"] == 2
+
+
+def test_duplicate_count_keeps_exact_typed_row_identity():
+    import pandas as pd
+    rows = [["1", None], ["1", None], [1, None], [True, None],
+            ["1", float("nan")], ["1", float("nan")], [1, None]]
+    assert analyze(pd.DataFrame(rows, columns=["value", "missing"], dtype=object), "understand")["repeated_rows"] == 3
+
+
 def test_scoring_weights_and_unavailable_dimensions():
     result = score(10, 40, 4, 2, {"completeness": 3, "uniqueness": 1})
     assert result["overall"] == 87.5

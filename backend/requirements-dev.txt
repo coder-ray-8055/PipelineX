@@ -3,3 +3,6 @@
 # Milestone 15A: test coverage tooling only.
 pytest-cov==7.0.0
 coverage==7.13.0
+
+# Milestone 15D process-tree measurements (benchmark tooling only).
+psutil==7.2.2

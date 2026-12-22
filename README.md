@@ -15,15 +15,15 @@ PipelineX is an open-source platform for transparent, reproducible data science 
 | **Completed Phases** | **15/16** (Phase 0 through Phase 14) |
 | **Overall Progress** | **93.75%** |
 | **Current Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
-| **Verified Phase 15 milestones** | **3/8** (15A audit; 15B end-to-end tests; 15C security hardening awaiting review) |
-| **Next Milestone** | **15D — Backend and ML optimization**, awaiting approval |
+| **Verified Phase 15 milestones** | **4/8** (15A audit, 15B end-to-end tests, 15C security, and 15D optimization accepted) |
+| **Next Milestone** | **15E — Frontend optimization**, awaiting approval |
 | **Remaining Phases** | **1** |
-| **Last Updated** | December 21, 2026 |
+| **Last Updated** | December 22, 2026 |
 | **Development Status** | Active Development |
 
 Phase numbering starts at zero, so completing Phase 14 brings the completed phase count to 15.
 
-The latest verification passed 189 unique backend tests, 30 frontend helper tests and four real browser scenarios; one Windows symlink test was skipped and supplemented by a real junction probe. See [Milestone 15C security audit](docs/phase15c-security-audit.md) and [verification](docs/phase15c-verification.md) for reproduction instructions, security evidence, coverage and production deployment limitations.
+The latest verification passed 192 backend tests, 30 frontend helper tests and four real browser scenarios, plus three repeated job recovery scenarios. One existing Windows symlink test was skipped. Measured 100k-row profile median time decreased 66.5%, with exact profile outputs and ML correctness checks. See [Milestone 15D performance baseline](docs/phase15d-performance-baseline.md), [optimization report](docs/phase15d-optimization-report.md) and [verification](docs/phase15d-verification.md) for the scope, measurements and release limitations.
 
 ### Development roadmap checklist
 
