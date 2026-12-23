@@ -1,4 +1,4 @@
-import { runJob } from '../services/jobs'
+import useJobRunner from '../hooks/useJobRunner'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer,
@@ -25,12 +25,12 @@ function Chart({ kind, points, x, y, xLabel, yLabel }) {
   const shared = <><CartesianGrid stroke="#252830"/>{xAxis}{yAxis}
     <Tooltip contentStyle={{background:'#17191f',borderColor:'#252830'}}/></>
   const margin = {top:10,right:12,bottom:20,left:8}
-  return <ResponsiveContainer {...container}>
+  return <div className="evaluation-plot"><ResponsiveContainer {...container}>
     {kind==='scatter' ? <ScatterChart margin={margin}><CartesianGrid stroke="#252830"/>{xAxis}{yAxis}<Tooltip/>
       <Scatter data={points} fill="#a5a7ff" isAnimationActive={false}/></ScatterChart> :
       kind==='bars' ? <BarChart data={points} margin={margin}>{shared}<Bar dataKey={y} fill="#888bfa" isAnimationActive={false}/></BarChart> :
         <LineChart data={points} margin={margin}>{shared}<Line dataKey={y} stroke="#a5a7ff" dot={false} isAnimationActive={false}/></LineChart>}
-  </ResponsiveContainer>
+  </ResponsiveContainer></div>
 }
 
 function DataTable({ name, headers, rows }) {
@@ -105,6 +105,7 @@ function Results({ report, page, pageOffset }) {
 }
 
 export default function EvaluationWorkspace() {
+  const {run:runJob}=useJobRunner()
   const {datasetId,versionId} = useParams()
   const [params] = useSearchParams()
   const sheet = params.get('sheet')

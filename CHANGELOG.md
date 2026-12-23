@@ -4,6 +4,12 @@
 
 Phase 14 is complete, bringing PipelineX to **15 of 16 phases (93.75%)**.
 
+### Phase 15 — Milestone 15E (conditionally accepted for the verified local Chromium environment)
+
+- Deferred private workspace and assistant modules, shared account-scoped Activity polling, and cancelled stale reads and foreground waits while preserving background-job recovery identities.
+- Corrected keyboard-accessible prediction tables, Activity labels, responsive chart containment, navigation and favicon.
+- Verified 192 backend, 36 frontend and five production browser tests plus three recovery repeats. Initial JS decreased 16.71% and idle polling decreased 90%. Cross-browser, manual accessibility and production performance checks remain documented.
+
 ### Phase 15 — Milestone 15D (accepted for the supported local runtime)
 
 - Added repeatable isolated performance tooling for deterministic 1k/10k/50k/100k workloads, sampled CPU/RSS, Mongo execution plans, and exact artifact equivalence checks.

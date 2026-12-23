@@ -50,6 +50,7 @@ export default function DatasetWorkspace() {
 
   useEffect(() => {
     const controller = new AbortController()
+    setDataset(null);setProfile(null);setPage(null);setSheet('');setFile(null);setError('');setBusy('');setConfirmDelete(false)
     let id
     try {
       if (explicitProject) sessionStorage.setItem('pipelinex.activeProject',explicitProject)
@@ -61,13 +62,16 @@ export default function DatasetWorkspace() {
       setBusy('Opening your saved workspace…')
       try {
         const item = await datasetRequest('/' + id, { signal: controller.signal })
+        if(controller.signal.aborted)return
         rememberDataset(item.id)
         setDataset(item)
         setSheet(item.sheet || '')
         const saved = await datasetRequest('/' + id + '/profile', { signal: controller.signal })
+        if(controller.signal.aborted)return
         setProfile(saved)
         setPage(saved.preview)
       } catch (error) {
+        if(controller.signal.aborted)return
         if (error.status === 404 && error.message === 'This dataset was not found.') rememberDataset(null)
         else if (error.status !== 404 && error.name !== 'AbortError') setError(error.message)
       } finally {
@@ -79,7 +83,7 @@ export default function DatasetWorkspace() {
   }, [explicitProject, explicitDataset])
 
   useEffect(() => {
-    if (profile) overview.current.focus()
+    if (profile) overview.current?.focus()
   }, [profile])
 
   function choose(candidate) {

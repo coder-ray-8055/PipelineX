@@ -73,3 +73,30 @@ test('lost completed result retains request identity until result retrieval succ
     assert.notEqual(requests[2],requests[1])
   }finally{globalThis.sessionStorage=original}
 })
+
+test('leaving an active job wait preserves the accepted receipt and submits no duplicate fit',async t=>{
+  const storage=new Map(),requests=[]
+  const original=globalThis.sessionStorage
+  globalThis.sessionStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)}
+  const controller=new AbortController()
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    if(url.endsWith('/api/jobs')){
+      requests.push(JSON.parse(options.body).request_id)
+      if(requests.length===1){
+        setImmediate(()=>controller.abort())
+        return new Response(JSON.stringify({id:'saved-job',status:'running'}),{status:202})
+      }
+      return new Response(JSON.stringify({id:'saved-job',status:'succeeded',result_reference:{id:'report'}}),{status:202})
+    }
+    assert.equal(url.endsWith('/result'),true)
+    return new Response(JSON.stringify({id:'report'}))
+  })
+  try {
+    const operation={kind:'automl',settings:{candidates:['dummy']}}
+    await assert.rejects(runJob('dataset','version',null,operation,controller.signal),{name:'AbortError'})
+    assert.equal(storage.size,2)
+    assert.equal((await runJob('dataset','version',null,operation)).id,'report')
+    assert.equal(requests[0],requests[1])
+    assert.equal(storage.size,0)
+  }finally{globalThis.sessionStorage=original}
+})

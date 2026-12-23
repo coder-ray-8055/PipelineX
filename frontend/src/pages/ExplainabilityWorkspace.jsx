@@ -1,4 +1,4 @@
-import { runJob } from '../services/jobs'
+import useJobRunner from '../hooks/useJobRunner'
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { datasetRequest } from '../services/datasets'
@@ -57,6 +57,7 @@ function ExplanationReport({ report }) {
 }
 
 export default function ExplainabilityWorkspace() {
+  const {run:runJob}=useJobRunner()
   const {datasetId,versionId} = useParams()
   const [params] = useSearchParams()
   const sheet = params.get('sheet')

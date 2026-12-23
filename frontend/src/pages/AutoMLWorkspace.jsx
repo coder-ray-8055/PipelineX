@@ -1,4 +1,4 @@
-import { runJob } from '../services/jobs'
+import useJobRunner from '../hooks/useJobRunner'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { datasetRequest } from '../services/datasets'
@@ -45,6 +45,7 @@ function Comparison({ run }) {
 }
 
 export default function AutoMLWorkspace() {
+  const {run:runJob}=useJobRunner()
   const { datasetId, versionId } = useParams()
   const [params] = useSearchParams()
   const preparation = params.get('preparation')

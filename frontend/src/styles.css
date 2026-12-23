@@ -125,7 +125,7 @@ h3 { font-size: 17px; font-weight: 650; }
 .article details { margin-top: 20px; border: 1px solid var(--border); padding: 14px; border-radius: 8px; }
 .article details summary { color: #f4f5f8; }
 .article .button { margin-top: 22px; }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .desktop-nav, .nav-cta { display: none; }
   .mobile-nav { display: block; position: relative; }
   .mobile-nav summary { display: flex; align-items: center; gap: 8px; padding: 9px; }
@@ -288,3 +288,16 @@ h3 { font-size: 17px; font-weight: 650; }
 .assistant-panel-content { min-width:0; }
 .assistant-panel-content .assistant-context { grid-template-columns:1fr; }
 @media(max-width:900px){.activity-link { display:none; }}
+
+/* Keep narrow-screen controls and horizontally scrolling data regions contained. */
+.workspace, .article, .data-field, .workspace-actions > *, .data-panel > * { min-width: 0; }
+.data-field :is(input,select,textarea) { max-width: 100%; }
+.workspace :is(h1,h2,h3,dd), .workspace-actions > * { overflow-wrap: anywhere; }
+.workspace-actions .button { max-width: 100%; white-space: normal; }
+.mobile-nav summary { min-height: 44px; }
+.route-loading { min-height: calc(100vh - 68px); padding-block: 44px; color: var(--muted); }
+.evaluation-plot { width: 100%; min-width: 0; max-width: 100%; overflow: clip; }
+@media(max-width:600px) {
+  body:has(.assistant-launcher) #main { padding-bottom: 64px; }
+  .assistant-launcher { right: .75rem; bottom: .75rem; }
+}

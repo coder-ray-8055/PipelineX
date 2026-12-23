@@ -59,7 +59,7 @@ export const test = base.extend({
     let backend
     async function startApi(){
       backend=start(python,['-m','uvicorn','scripts.e2e_test_runtime:app','--host','127.0.0.1','--port',String(apiPort)],root,'api')
-      await expect.poll(()=>readiness(api+'/api/health'),{timeout:45_000,message:'real API readiness'}).toBe(true)
+      await expect.poll(()=>readiness(api+'/api/health'),{timeout:process.env.PIPELINEX_E2E_PRODUCTION==='1'?90_000:45_000,message:'real API readiness'}).toBe(true)
     }
     try {
       await run(python,[join(root,'scripts','generate_verification_fixtures.py'),fixtureFolder],{cwd:root,env:environment})
@@ -69,9 +69,13 @@ export const test = base.extend({
       await expect.poll(async()=>{try{await run(python,['-c',`from pymongo import MongoClient; assert MongoClient('${environment.PIPELINEX_MONGO_URI}',serverSelectionTimeoutMS=1500).admin.command('hello')['isWritablePrimary']`],{cwd:root,env:environment});return true}catch{return false}},{timeout:30_000}).toBe(true)
       await startApi()
       const frontend=join(root,'frontend')
-      start(process.execPath,[join(frontend,'node_modules','vite','bin','vite.js'),'--host','127.0.0.1','--port',String(webPort),'--strictPort'],frontend,'vite')
+      const vite=join(frontend,'node_modules','vite','bin','vite.js')
+      const production=process.env.PIPELINEX_E2E_PRODUCTION==='1'
+      const build=join(folder,'production')
+      if(production)await run(process.execPath,[vite,'build','--outDir',build],{cwd:frontend,env:environment})
+      start(process.execPath,[vite,...(production?['preview','--outDir',build]:[]),'--host','127.0.0.1','--port',String(webPort),'--strictPort'],frontend,'vite')
       await expect.poll(()=>readiness(web),{timeout:30_000}).toBe(true)
-      await use({api,web,folder,fixtureFolder,storage,control,environment,python,
+      await use({api,web,folder,fixtureFolder,storage,control,environment,python,production,build,
         restart:async()=>{await stop(backend);await startApi()},
         pythonRun:(code,args=[])=>run(python,['-c',code,...args],{cwd:root,env:environment})})
     } finally {
@@ -85,7 +89,7 @@ export const test = base.extend({
         await rm(actual,{recursive:true,force:true,maxRetries:3,retryDelay:200})
       }
     }
-  },{scope:'worker',timeout:90_000}],
+  },{scope:'worker',timeout:150_000}],
   diagnostics: [async ({page,runtime},use,testInfo)=>{
     const events=[]
     const errors=[]
@@ -98,7 +102,7 @@ export const test = base.extend({
     const allowed=[]
     await use({allow:(predicate)=>allowed.push(predicate),events})
     const coverage=await page.coverage.stopJSCoverage();await cdp.detach()
-    const applicationCoverage=coverage.filter(entry=>entry.url.startsWith(runtime.web+'/src/')&&entry.source).map(({url,functions,source})=>{
+    const applicationCoverage=coverage.filter(entry=>entry.url.startsWith(runtime.web+(runtime.production?'/assets/':'/src/'))&&entry.source).map(({url,functions,source})=>{
       const sourceMap=source.lastIndexOf('\n//# sourceMappingURL=')
       const text=sourceMap<0?source:source.slice(0,sourceMap)
       return {url,functions,length:text.length,identity:createHash('sha256').update(text).digest('hex')}

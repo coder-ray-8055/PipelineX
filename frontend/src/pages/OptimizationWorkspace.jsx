@@ -1,4 +1,4 @@
-import { runJob } from '../services/jobs'
+import useJobRunner from '../hooks/useJobRunner'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { datasetRequest } from '../services/datasets'
@@ -61,6 +61,7 @@ function Results({ run }) {
 }
 
 export default function OptimizationWorkspace() {
+  const {run:runJob}=useJobRunner()
   const {datasetId,versionId,sourceId} = useParams()
   const [params] = useSearchParams()
   const sheet = params.get('sheet')

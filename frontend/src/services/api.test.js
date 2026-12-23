@@ -16,3 +16,31 @@ test('private requests include cookies, CSRF and unique operation identities', a
   await apiRequest('/api/projects',{method:'POST'})
   assert.equal(calls[2].headers.has('X-CSRF-Token'),false)
 })
+
+test('cancelled and previous-account responses are rejected even if transport finishes', async t => {
+  let finish
+  t.mock.method(globalThis,'fetch',()=>new Promise(resolve=>{finish=resolve}))
+  setCsrf('account-one')
+  const old=apiRequest('/api/jobs')
+  setCsrf('')
+  setCsrf('account-two')
+  finish(new Response('{"private":"previous account"}'))
+  await assert.rejects(old,{name:'AbortError'})
+  const controller=new AbortController()
+  const cancelled=apiRequest('/api/projects',{signal:controller.signal})
+  controller.abort()
+  finish(new Response('[]'))
+  await assert.rejects(cancelled,{name:'AbortError'})
+  setCsrf('')
+})
+
+test('an old unauthorized response cannot expire a new account',async t=>{
+  let finish
+  t.mock.method(globalThis,'fetch',()=>new Promise(resolve=>{finish=resolve}))
+  setCsrf('previous-user')
+  const old=apiRequest('/api/projects')
+  setCsrf('next-user')
+  finish(new Response('{"detail":"Expired"}',{status:401}))
+  await assert.rejects(old,{name:'AbortError'})
+  setCsrf('')
+})

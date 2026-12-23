@@ -15,7 +15,7 @@ PipelineX is an open-source platform for transparent, reproducible data science 
 | **Completed Phases** | **15/16** (Phase 0 through Phase 14) |
 | **Overall Progress** | **93.75%** |
 | **Current Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
-| **Verified Phase 15 milestones** | **4/8** (15A audit, 15B end-to-end tests, 15C security, and 15D optimization accepted) |
+| **Accepted Phase 15 milestones** | **5/8 (62.5%)** (15A–15D accepted, 15E conditionally accepted for the verified local Chromium environment) |
 | **Next Milestone** | **15E — Frontend optimization**, awaiting approval |
 | **Remaining Phases** | **1** |
 | **Last Updated** | December 22, 2026 |
@@ -23,7 +23,7 @@ PipelineX is an open-source platform for transparent, reproducible data science 
 
 Phase numbering starts at zero, so completing Phase 14 brings the completed phase count to 15.
 
-The latest verification passed 192 backend tests, 30 frontend helper tests and four real browser scenarios, plus three repeated job recovery scenarios. One existing Windows symlink test was skipped. Measured 100k-row profile median time decreased 66.5%, with exact profile outputs and ML correctness checks. See [Milestone 15D performance baseline](docs/phase15d-performance-baseline.md), [optimization report](docs/phase15d-optimization-report.md) and [verification](docs/phase15d-verification.md) for the scope, measurements and release limitations.
+The latest verification passed 192 backend tests, 36 frontend tests and five production browser scenarios, plus three repeated job recovery scenarios. One existing Windows symlink test was skipped. Milestone 15E reduced initial JavaScript by 16.71% and idle Activity requests by 90%. See [15E verification](docs/phase15e-verification.md) for measurements and limitations. The [15D verification](docs/phase15d-verification.md) records the earlier measured 66.5% profile median improvement and exact ML correctness comparisons.
 
 ### Development roadmap checklist
 

@@ -82,3 +82,13 @@ Use the Node test runner for pure helpers and Playwright for rendered component 
 - [ ] Verify production capacity and concurrent workloads while ML training is active, including memory, CPU, storage and recovery limits.
 
 See the [risk register](phase15a-risk-register.md) and [15D verification report](phase15d-verification.md) for evidence and outstanding release boundaries.
+
+## 15E follow-up
+
+- [ ] Complete manual accessibility verification, including all 13 incomplete automated axe findings, keyboard workflows, contrast, assistive technology and chart/table interpretation.
+- [ ] Verify Firefox compatibility.
+- [ ] Verify WebKit compatibility.
+- [ ] Measure Lighthouse, throttled and warm-cache loading, and representative expensive-component rendering.
+- [ ] Further assess the observed login timing regressions under representative conditions.
+
+The [15E verification report](phase15e-verification.md) distinguishes measured browser results and outstanding release checks. The four open 15D release items remain active. All nine items must be resolved or formally assessed before milestone 15H acceptance.

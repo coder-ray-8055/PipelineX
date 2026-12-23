@@ -1,4 +1,5 @@
-import { runJob, submitJob, waitForJob, jobResult, retryJob } from '../services/jobs'
+import { submitJob, retryJob } from '../services/jobs'
+import useJobRunner from '../hooks/useJobRunner'
 import {useEffect,useState} from 'react'
 import {Link,useParams,useSearchParams} from 'react-router-dom'
 import WorkflowCanvas from '../components/WorkflowCanvas'
@@ -9,6 +10,7 @@ import {artifactLink,connect,defaults,labels} from './pipelineGraph'
 import {connectionError} from './pipelineOptions'
 
 export default function PipelineWorkspace() {
+  const {run:runJob,wait:waitForJob,result:jobResult}=useJobRunner()
   const {datasetId} = useParams()
   const [params] = useSearchParams()
   const sheet = params.get('sheet')

@@ -1,4 +1,4 @@
-import { runJob } from '../services/jobs'
+import useJobRunner from '../hooks/useJobRunner'
 import {useEffect,useState} from 'react'
 import {Link,useParams,useSearchParams} from 'react-router-dom'
 import {datasetRequest,datasetUrl} from '../services/datasets'
@@ -7,6 +7,7 @@ import {requestId} from '../services/pipelines'
 const post=body=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
 
 export default function PredictionWorkspace({exportOnly=false}) {
+  const {run:runJob}=useJobRunner()
   const {datasetId,versionId}=useParams()
   const [params]=useSearchParams()
   const sheet=params.get('sheet')
@@ -158,7 +159,7 @@ export default function PredictionWorkspace({exportOnly=false}) {
             })}>Confirm preview removal</button> : <button className="button" onClick={()=>setDeleteId(item.id)}>Remove preview</button>}</div>)}
           {preview && <><p>{preview.count} records are ready for prediction.</p>
             <ul className="data-list">{preview.warnings.map(warning=><li key={warning}>{warning}</li>)}</ul>
-            <div className="data-table"><table><thead><tr>{schema.fields.map(field=><th key={field.name}>{field.name}</th>)}</tr></thead>
+            <div className="data-table" role="region" aria-label="Batch input preview" tabIndex={0}><table><thead><tr>{schema.fields.map(field=><th scope="col" key={field.name}>{field.name}</th>)}</tr></thead>
               <tbody>{preview.rows.map((row,index)=><tr key={index}>{schema.fields.map(field=><td key={field.name}>{row[field.name] || 'Missing'}</td>)}</tr>)}</tbody></table></div>
             <label className="prep-check"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>Approve these exact inputs</label>
             <button className="button primary" disabled={!approved} onClick={()=>action('Predicting the batch…',batch)}>Run batch prediction</button>
@@ -171,8 +172,8 @@ export default function PredictionWorkspace({exportOnly=false}) {
         {exportOnly ? <p>Reload verified · {result.bytes.toLocaleString()} bytes</p> : <>
           <p>{result.count} new {result.count===1 ? 'record' : 'records'} · {result.target}</p>
           <ul className="data-list">{result.warnings?.map(warning=><li key={warning}>{warning}</li>)}</ul>
-          <div className="data-table"><table><thead><tr><th>Record</th><th>Prediction</th>{result.classes?.map(item=><th key={item.key}>{item.label} probability</th>)}</tr></thead>
-            <tbody>{rows.map(row=><tr key={row.record}><td>{row.record}</td><td>{typeof row.prediction==='number' ? row.prediction.toLocaleString(undefined,{maximumSignificantDigits:12}) : row.prediction}</td>
+          <div className="data-table" role="region" aria-label="Prediction results table" tabIndex={0}><table><thead><tr><th scope="col">Record</th><th scope="col">Prediction</th>{result.classes?.map(item=><th scope="col" key={item.key}>{item.label} probability</th>)}</tr></thead>
+            <tbody>{rows.map(row=><tr key={row.record}><th scope="row">{row.record}</th><td>{typeof row.prediction==='number' ? row.prediction.toLocaleString(undefined,{maximumSignificantDigits:12}) : row.prediction}</td>
               {result.classes?.map((item,index)=><td key={item.key}>{row.probabilities ? (row.probabilities[index]*100).toFixed(2)+'%' : 'Unavailable'}</td>)}</tr>)}</tbody></table></div>
           <button className="button" disabled={!offset} onClick={()=>action('Opening records…',()=>openReport(result,offset-25))}>Previous</button>
           <button className="button" disabled={offset+25>=result.count} onClick={()=>action('Opening records…',()=>openReport(result,offset+25))}>Next</button>

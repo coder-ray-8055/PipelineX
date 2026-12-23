@@ -2,6 +2,7 @@ import { test, expect } from './runtime.js'
 import { randomUUID, createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { readFile,writeFile,unlink,access,readdir } from 'node:fs/promises'
+import AxeBuilder from '@axe-core/playwright'
 
 const id = () => randomUUID().replaceAll('-', '')
 const hash = data => createHash('sha256').update(data).digest('hex')
@@ -43,15 +44,20 @@ async function account(page,runtime,tag){
   return {user,project:project.id,email,password}
 }
 
-async function upload(page,runtime,project,filename,task){
+async function upload(page,runtime,project,filename,task,inspect=async()=>{}){
   await page.getByRole('link',{name:'Start with a spreadsheet'}).click()
-  await page.getByRole('radio',{name:task==='regression'?/Predict a number/:/Predict a category/}).check()
+  await inspect('Workspace setup')
+  const goal=page.getByRole('radio',{name:task==='regression'?/Predict a number/:/Predict a category/})
+  await goal.focus()
+  await page.keyboard.press('Space')
+  await expect(goal).toBeChecked()
   await page.getByRole('button',{name:'Continue'}).click()
   await page.getByRole('radio',{name:/My data needs cleaning/}).check()
   await page.getByRole('button',{name:'Continue'}).click()
   await page.getByRole('radio',{name:/Guide me automatically/}).check()
   await page.getByRole('button',{name:'Review choices'}).click()
   await page.getByRole('link',{name:'Upload your data'}).click()
+  await inspect('Dataset upload')
   await page.getByLabel('Choose spreadsheet').setInputFiles(join(runtime.fixtureFolder,filename))
   const dataset=await capture(page,'/api/datasets',()=>page.getByRole('button',{name:'Upload and analyze'}).click(),'POST',201)
   await expect(page.getByRole('heading',{name:"Here's what we found."})).toBeVisible()
@@ -66,13 +72,38 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   const classification=task==='classification'
   if(classification)await page.setViewportSize({width:390,height:844})
   const owner=await account(page,runtime,task)
-  const dataset=await upload(page,runtime,owner.project,task+'.csv',task)
+  const layouts=[],accessibility=[]
+  async function inspect(name){
+    if(process.env.PIPELINEX_E2E_VERIFY!=='1')return
+    const original=page.viewportSize()
+    for(const width of [320,390,768,1024,1440]){
+      await page.setViewportSize({width,height:900})
+      const result=await page.evaluate(async()=>{
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+        const width=document.documentElement.clientWidth,scrollWidth=document.documentElement.scrollWidth
+        const overflow=scrollWidth>width?[...document.querySelectorAll('main *')].filter(element=>{
+          const rect=element.getBoundingClientRect()
+          return rect.width&&rect.right>width&&!element.closest('.data-table,.eda-heat,.pipeline-flow')
+        }).slice(0,12).map(element=>({tag:element.tagName,className:element.getAttribute('class'),right:element.getBoundingClientRect().right})):undefined
+        return {width,scrollWidth,overflow}
+      })
+      layouts.push({name,...result})
+    }
+    await page.setViewportSize(original)
+    if(['Data overview','Evaluation','Prediction results'].includes(name))await page.screenshot({path:testInfo.outputPath(name.toLowerCase().replaceAll(' ','-')+'.png')})
+    const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze()
+    accessibility.push({name,width:original.width,passes:audit.passes.length,incomplete:audit.incomplete.map(issue=>issue.id),violations:audit.violations.map(({id,impact,nodes})=>({id,impact,nodes:nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))})
+  }
+  await inspect('Project dashboard')
+  const dataset=await upload(page,runtime,owner.project,task+'.csv',task,inspect)
+  await inspect('Data overview')
   const root=`/api/datasets/${dataset}`, workspace=`/workspace/data/${dataset}`
   const original=(await get(page,runtime,root+'/versions')).active
   let version=original
   if(!classification){
     await page.getByRole('link',{name:'Improve your data'}).click()
     await page.getByLabel('Add a custom improvement').selectOption('rename')
+    await inspect('Cleaning controls')
     await page.locator('.clean-operation select').nth(1).selectOption('segment')
     await page.getByLabel('New column name').fill('segment_label')
     await page.getByRole('button',{name:'Preview changes'}).click()
@@ -85,6 +116,7 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   }else await page.getByRole('link',{name:'Explore your data'}).click()
   await expect(page.getByRole('heading',{name:'What stands out'})).toBeVisible()
   await expect(page.getByRole('heading',{name:'Recommended charts'})).toBeVisible()
+  await inspect('Exploration charts')
   await page.getByRole('link',{name:'Prepare for predictions'}).click()
   await page.getByLabel('What do you want to predict?').selectOption('answer')
   await page.getByLabel('What kind of answer do you expect?').selectOption(task)
@@ -98,6 +130,7 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   const prep=await capture(page,scope+'/preprocessing',()=>page.getByRole('button',{name:'Create preparation preview'}).click(),'POST',201)
   expect(prep.split.train_rows+prep.split.test_rows).toBe(64)
   await expect(page.getByRole('heading',{name:'Your preparation preview'})).toBeVisible()
+  await inspect('Preparation preview')
   await page.getByRole('link',{name:'Engineer inputs'}).click()
   await page.getByRole('button',{name:'Add transformation'}).click()
   const transformation=page.locator('.clean-operation')
@@ -107,9 +140,11 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   const feature=await capture(page,scope+'/features',()=>page.getByRole('button',{name:'Create feature preview'}).click(),'POST',201)
   expect(feature.final_count).toBeGreaterThanOrEqual(2)
   expect(feature.split.train_rows).toBe(prep.split.train_rows)
+  await inspect('Feature preview')
   await page.getByRole('link',{name:'Build a model'}).click()
   await page.getByRole('button',{name:'Train and compare models'}).click()
   await expect(page.getByRole('heading',{name:'Model comparison',exact:true})).toBeVisible({timeout:60_000})
+  await inspect('Model comparison')
   const models=await get(page,runtime,scope+'/automl');expect(models).toHaveLength(1)
   const baseline=await get(page,runtime,scope+'/automl/'+models[0].id)
   expect(baseline.artifact_ready).toBe(true)
@@ -120,6 +155,7 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   await page.getByLabel('Candidate model').selectOption('linear')
   await page.getByRole('button',{name:'Run optimization'}).click()
   await expect(page.getByRole('heading',{name:'Optimization results'})).toBeVisible({timeout:140_000})
+  await inspect('Optimization')
   const optimizationPath=scope+'/automl/'+baseline.id+'/optimization'
   const optimizedList=await get(page,runtime,optimizationPath);expect(optimizedList).toHaveLength(1)
   const optimized=await get(page,runtime,optimizationPath+'/'+optimizedList[0].id)
@@ -131,6 +167,7 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   await page.getByRole('checkbox',{name:'I confirm this is my final model for this evaluation.'}).check()
   await page.getByRole('button',{name:'Evaluate held-out records'}).click()
   await expect(page.getByRole('heading',{name:'Held-out results'})).toBeVisible({timeout:60_000})
+  await inspect('Evaluation')
   const evaluations=await get(page,runtime,scope+'/evaluations');expect(evaluations).toHaveLength(1)
   const evaluation=await get(page,runtime,scope+'/evaluations/'+evaluations[0].id)
   expect(evaluation.exploratory).toBe(false)
@@ -144,6 +181,7 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   if(classification)await page.getByLabel('Answer category').selectOption({label:'high'})
   await page.getByRole('button',{name:'Generate explanation'}).click()
   await expect(page.getByRole('heading',{name:'Average contribution size'})).toBeVisible({timeout:60_000})
+  await inspect('SHAP')
   let explanations=await get(page,runtime,scope+'/explanations')
   const global=await get(page,runtime,scope+'/explanations/'+explanations[0].id)
   expect(global.selection.reference_records.every(record=>!held.some(row=>row.record===record))).toBe(true)
@@ -162,6 +200,7 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   await page.getByLabel(/^z(?: \(optional\))?$/).fill('2')
   await page.getByRole('button',{name:'Make prediction'}).click()
   await expect(page.getByRole('heading',{name:'Prediction results'})).toBeVisible({timeout:60_000})
+  await inspect('Prediction results')
   const singleList=await get(page,runtime,scope+'/predictions');expect(singleList).toHaveLength(1)
   const singleRows=(await get(page,runtime,scope+'/predictions/'+singleList[0].id+'/preview')).rows
   const single=singleRows[0]
@@ -182,6 +221,7 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   await page.getByRole('checkbox',{name:'Export this exact fitted model'}).check()
   await page.getByRole('button',{name:'Generate model export'}).click()
   await expect(page.getByRole('heading',{name:'Your export is ready'})).toBeVisible({timeout:60_000})
+  await inspect('Export')
   const exports=await get(page,runtime,scope+'/exports');expect(exports).toHaveLength(1)
   const exported=await get(page,runtime,scope+'/exports/'+exports[0].id);expect(exported.reload_verified).toBe(true)
   expect(exported.selection.artifact).toBe(evaluation.selected.artifact)
@@ -212,6 +252,7 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   await page.getByRole('button',{name:'New conversation'}).click()
   await page.getByRole('button',{name:'Which model led the comparison?'}).click()
   await expect(page.getByText('Local evidence guidance',{exact:true})).toBeVisible()
+  await inspect('Assistant evidence')
   const conversations=await get(page,runtime,`/api/projects/${owner.project}/assistant/conversations`)
   const thread=await get(page,runtime,`/api/assistant/conversations/${conversations[0].id}`)
   expect(thread.messages).toHaveLength(1)
@@ -223,6 +264,14 @@ async function realWorkflow(page,runtime,task,diagnostics,testInfo){
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true)
   expect(hash(await readFile(join(runtime.storage,dataset,'original')))).toBe(hash(await readFile(join(runtime.fixtureFolder,task+'.csv'))))
   await testInfo.attach('verified-numerical-results',{body:JSON.stringify({task,split:prep.split,baseline:baseline.candidates,optimized:optimized.optimized_score,evaluation:evaluation.metrics,shap:[global.max_additivity_error,local.max_additivity_error],predictions:batchRows,artifact:expected.checksum},null,2),contentType:'application/json'})
+  if(layouts.length){
+    await writeFile(testInfo.outputPath('responsive-layouts.json'),JSON.stringify(layouts,null,2))
+    await writeFile(testInfo.outputPath('accessibility-audits.json'),JSON.stringify(accessibility,null,2))
+    await testInfo.attach('responsive-layouts',{body:JSON.stringify(layouts,null,2),contentType:'application/json'})
+    await testInfo.attach('accessibility-audits',{body:JSON.stringify(accessibility,null,2),contentType:'application/json'})
+    expect(layouts.filter(row=>row.scrollWidth>row.width),'unintended workflow page overflow').toEqual([])
+    expect(accessibility.flatMap(row=>row.violations),'WCAG-tagged workflow accessibility findings').toEqual([])
+  }
   await page.goto(runtime.web+'/account');await page.getByRole('button',{name:'Sign out'}).click()
   await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible()
   await page.getByLabel('Email').fill(owner.email);await page.getByLabel('Password').fill(owner.password);await page.getByRole('button',{name:'Sign in'}).click()
@@ -329,6 +378,20 @@ test('live job cancellation, retry, transport interruption and restart',async({p
   const workflow=await post(page,runtime,root+'/pipelines/'+pausedDefinition.id+'/runs',{revision:1,preview_identity:preview.identity,authorize_fitting:false,request_id:id()},201)
   const paused=await post(page,runtime,jobPath,{dataset_id:dataset,version_id:version,approved:true,request_id:id(),operation:{kind:'workflow',pipeline_id:pausedDefinition.id,run_id:workflow.id,pause_after_stage:true}},202)
   await expect.poll(()=>state(paused.id)).toBe('awaiting_approval');expect((await post(page,runtime,jobPath+'/'+paused.id+'/cancel',{})).status).toBe('cancelled')
+  if(process.env.PIPELINEX_E2E_VERIFY==='1'){
+    await page.goto(runtime.web+`/workspace/data/${dataset}/pipelines?pipeline=${pausedDefinition.id}&result=${workflow.id}`)
+    await expect(page.getByRole('heading',{name:'Build your workflow.'})).toBeVisible()
+    await expect(page.getByRole('region',{name:'Visual workflow'})).toBeVisible()
+    const original=page.viewportSize(),layouts=[]
+    for(const width of [320,390,768,1024,1440]){
+      await page.setViewportSize({width,height:900})
+      layouts.push(await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth})))
+    }
+    await page.setViewportSize(original)
+    await writeFile(testInfo.outputPath('workflow-canvas-layouts.json'),JSON.stringify(layouts,null,2))
+    await testInfo.attach('workflow-canvas-layouts',{body:JSON.stringify(layouts,null,2),contentType:'application/json'})
+    expect(layouts.filter(row=>row.scrollWidth>row.width)).toEqual([])
+  }
 
   // Lose actual HTTP responses after the server has accepted/completed real work.
   await page.goto(runtime.web+`/workspace/data/${dataset}/versions/${version}/automl?preparation=${prep.id}`)
