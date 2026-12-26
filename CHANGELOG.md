@@ -4,6 +4,14 @@
 
 Phase 14 is complete, bringing PipelineX to **15 of 16 phases (93.75%)**.
 
+### Phase 15 — Milestone 15F (conditionally accepted for the verified native production configuration)
+
+- Corrected the pre-existing Workspace setup progressbar accessibility defect (R31), verified during full regression and two additional mobile classification repeats.
+
+- Added production MongoDB credential-file support and lightweight service readiness.
+- Added single-runtime Compose orchestration, non-root application images, TLS static frontend, named volumes and an authenticated single-node replica-set initializer.
+- Added configuration tests and documented persistent storage, backup/restore, resource limits and outstanding containerized verification. Docker is unavailable locally, so full container acceptance remains pending.
+
 ### Phase 15 — Milestone 15E (conditionally accepted for the verified local Chromium environment)
 
 - Deferred private workspace and assistant modules, shared account-scoped Activity polling, and cancelled stale reads and foreground waits while preserving background-job recovery identities.

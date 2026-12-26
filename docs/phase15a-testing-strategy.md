@@ -92,3 +92,13 @@ See the [risk register](phase15a-risk-register.md) and [15D verification report]
 - [ ] Further assess the observed login timing regressions under representative conditions.
 
 The [15E verification report](phase15e-verification.md) distinguishes measured browser results and outstanding release checks. The four open 15D release items remain active. All nine items must be resolved or formally assessed before milestone 15H acceptance.
+
+## 15F follow-up
+
+- [ ] On a Docker-enabled host validate Compose with real interpolation and build both images, check hashes and scan their installed OS and Python/npm dependencies.
+- [ ] Verify TLS, CSP, allowed host/origin behavior, production authentication, least-privilege credentials, readiness and container resource enforcement.
+- [ ] Exercise representative real containerized workflows, exact model reload and numerical equivalence, graceful and forced restart, recreation, persisted volumes, and backup restore with isolated data.
+
+Milestone 15F is conditionally accepted for the verified native production configuration. All existing release gates remain active, including containerized resource and performance measurements, volume ownership and backup restoration. Actual container runtime verification is mandatory before full containerization acceptance. See [15F verification](phase15f-verification.md).
+
+- [x] R31 resolved for the verified Chromium workflow. The progressbar semantics, full browser regression and two additional mobile repeats passed. The pre-existing manual accessibility gate and thirteen incomplete automated findings remain open.

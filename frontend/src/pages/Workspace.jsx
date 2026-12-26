@@ -44,7 +44,9 @@ export default function Workspace() {
 
   return <section className="workspace shell">
     <p className="eyebrow"><Compass size={15}/> Workspace setup</p>
-    <div className="progress" aria-label={step ? 'Step ' + (index + 1) + ' of 3' : 'Setup complete'}>{steps.map(({ id }, number) => <span key={id} className={number <= index ? 'reached' : ''}/>)}</div>
+    <div className="progress" role="progressbar" aria-label="Workspace setup progress"
+      aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={Math.min(index + 1, steps.length)}
+      aria-valuetext={step ? 'Step ' + (index + 1) + ' of ' + steps.length : 'Setup complete'}>{steps.map(({ id }, number) => <span key={id} className={number <= index ? 'reached' : ''}/>)}</div>
     {step ? <form onSubmit={continueSetup}>
       <p className="step-label">Step {index + 1} of {steps.length}</p>
       <h1 ref={heading} tabIndex={-1} id="workspace-heading">{step.title}</h1>

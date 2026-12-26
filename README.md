@@ -15,15 +15,17 @@ PipelineX is an open-source platform for transparent, reproducible data science 
 | **Completed Phases** | **15/16** (Phase 0 through Phase 14) |
 | **Overall Progress** | **93.75%** |
 | **Current Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
-| **Accepted Phase 15 milestones** | **5/8 (62.5%)** (15A–15D accepted, 15E conditionally accepted for the verified local Chromium environment) |
-| **Next Milestone** | **15E — Frontend optimization**, awaiting approval |
+| **Accepted Phase 15 milestones** | **6/8 (75%)** (15A–15D accepted, 15E and 15F conditionally accepted) |
+| **Next Milestone** | **15G — Deployment & CI/CD**, awaiting approval; Docker verification pending |
 | **Remaining Phases** | **1** |
-| **Last Updated** | December 22, 2026 |
+| **Last Updated** | December 26, 2026 |
 | **Development Status** | Active Development |
 
 Phase numbering starts at zero, so completing Phase 14 brings the completed phase count to 15.
 
-The latest verification passed 192 backend tests, 36 frontend tests and five production browser scenarios, plus three repeated job recovery scenarios. One existing Windows symlink test was skipped. Milestone 15E reduced initial JavaScript by 16.71% and idle Activity requests by 90%. See [15E verification](docs/phase15e-verification.md) for measurements and limitations. The [15D verification](docs/phase15d-verification.md) records the earlier measured 66.5% profile median improvement and exact ML correctness comparisons.
+Milestone 15E reduced initial JavaScript by 16.71% and idle Activity requests by 90%. See [15E verification](docs/phase15e-verification.md) for measurements and limitations. The [15D verification](docs/phase15d-verification.md) records the earlier measured 66.5% profile median improvement and exact ML correctness comparisons.
+
+Milestone 15F introduces a proposed single-runtime Compose configuration, production secret-file support, private persistent volumes and operational readiness. Final checkpoint verification passed 195 backend tests, 36 frontend tests and five production browser scenarios, plus two additional mobile classification repeats. One existing Windows symlink test was skipped. Docker is unavailable on the verification host. See [container configuration and startup instructions](docs/phase15f-production-configuration.md) and [15F verification](docs/phase15f-verification.md) for the current verification boundary.
 
 ### Development roadmap checklist
 

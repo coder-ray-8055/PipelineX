@@ -1,6 +1,7 @@
 import logging
 import os
 from pathlib import Path
+from tempfile import TemporaryFile
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
@@ -36,6 +37,8 @@ from backend.services import experiment_service, recovery_service
 from backend.workers.dispatcher import Dispatcher, ownership, recover_jobs
 from backend.engines.data_intelligence.loader import DatasetError
 from backend.core import security
+from backend.core import config
+from backend.database.connection import settings as database_settings
 from pymongo.errors import PyMongoError
 from starlette.concurrency import run_in_threadpool
 
@@ -50,6 +53,10 @@ def local_cors_origins() -> list[str]:
 
 @asynccontextmanager
 async def lifespan(app):
+    if security.production():
+        database_settings()
+        if not os.getenv("DATASET_STORAGE") or not config.STORAGE.is_absolute():
+            raise ValueError("Configure an explicit absolute production storage path.")
     await run_in_threadpool(migrate)
     with ownership() as worker:
         await run_in_threadpool(recover_jobs)
@@ -57,9 +64,11 @@ async def lifespan(app):
         await run_in_threadpool(recovery_service.recover_interrupted)
         dispatcher=Dispatcher(worker)
         dispatcher.start()
+        app.state.dispatcher = dispatcher
         try:
             yield
         finally:
+            app.state.dispatcher = None
             await run_in_threadpool(dispatcher.close)
     close_database()
 
@@ -139,6 +148,23 @@ app.add_middleware(
 def health_check() -> dict[str, str]:
     """Report that the API process is responding."""
     return {"status": "ok", "service": "PipelineX API"}
+
+
+@app.get("/readyz", include_in_schema=False)
+def readiness_check(request: Request):
+    """Check owned dispatcher, writable primary, and private storage."""
+    try:
+        dispatcher = getattr(request.app.state, "dispatcher", None)
+        if dispatcher is None or not dispatcher.thread.is_alive() or dispatcher.stop.is_set():
+            raise RuntimeError("dispatcher unavailable")
+        if not database().client.admin.command("hello").get("isWritablePrimary"):
+            raise RuntimeError("database unavailable")
+        with TemporaryFile(dir=config.STORAGE) as probe:
+            probe.write(b"ready")
+            probe.flush()
+    except (OSError, RuntimeError, PyMongoError, DatasetError):
+        return JSONResponse({"status": "unavailable"}, status_code=503, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"status": "ready"}, headers={"Cache-Control": "no-store"})
 
 app.include_router(datasets_router)
 app.include_router(cleaning_router)

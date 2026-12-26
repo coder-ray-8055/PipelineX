@@ -60,6 +60,7 @@ export const test = base.extend({
     async function startApi(){
       backend=start(python,['-m','uvicorn','scripts.e2e_test_runtime:app','--host','127.0.0.1','--port',String(apiPort)],root,'api')
       await expect.poll(()=>readiness(api+'/api/health'),{timeout:process.env.PIPELINEX_E2E_PRODUCTION==='1'?90_000:45_000,message:'real API readiness'}).toBe(true)
+      await expect.poll(()=>readiness(api+'/readyz'),{timeout:10_000,message:'dispatcher, database and private storage readiness'}).toBe(true)
     }
     try {
       await run(python,[join(root,'scripts','generate_verification_fixtures.py'),fixtureFolder],{cwd:root,env:environment})

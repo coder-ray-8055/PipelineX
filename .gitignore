@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+deploy/secrets/
 
 # Node
 frontend/node_modules/

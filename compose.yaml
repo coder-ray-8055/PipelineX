@@ -1,0 +1,116 @@
+services:
+  mongo:
+    image: mongo:8.2
+    entrypoint: ["/bin/bash", "/deployment/mongo-entrypoint.sh"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: pipelinex_root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets: [mongo_root_password, mongo_keyfile]
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+      - ./deploy/mongo-entrypoint.sh:/deployment/mongo-entrypoint.sh:ro
+    networks: [database]
+    restart: unless-stopped
+    mem_limit: ${MONGO_MEMORY_LIMIT:-1500m}
+    cpus: ${MONGO_CPU_LIMIT:-1.5}
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.hello().isWritablePrimary ? 0 : 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+  mongo-init:
+    image: mongo:8.2
+    entrypoint: ["mongosh", "--quiet", "--nodb", "--file", "/deployment/mongo-init.js"]
+    environment:
+      PIPELINEX_DATABASE: ${PIPELINEX_DATABASE:?Set a dedicated database name}
+    secrets: [mongo_root_password, mongo_app_password]
+    volumes:
+      - ./deploy/mongo-init.js:/deployment/mongo-init.js:ro
+    networks: [database]
+    depends_on:
+      mongo:
+        condition: service_started
+    restart: "no"
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    hostname: pipelinex-runtime
+    environment:
+      PIPELINEX_ENV: production
+      PIPELINEX_LOCAL_HTTP: "0"
+      PIPELINEX_DATABASE: ${PIPELINEX_DATABASE:?Set a dedicated database name}
+      PIPELINEX_MONGO_PASSWORD_FILE: /run/secrets/mongo_app_password
+      BACKEND_CORS_ORIGINS: ${PIPELINEX_BROWSER_ORIGIN:?Set an HTTPS browser origin}
+      PIPELINEX_ALLOWED_HOSTS: ${PIPELINEX_ALLOWED_HOSTS:?Set browser host and localhost}
+      ASSISTANT_EXTERNAL_ENABLED: "false"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    secrets: [mongo_app_password]
+    volumes:
+      - artifacts:/var/lib/pipelinex/datasets
+    networks: [database, application]
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${BACKEND_MEMORY_LIMIT:-4g}
+    cpus: ${BACKEND_CPU_LIMIT:-2}
+    stop_grace_period: 330s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz', timeout=5).close()"]
+      interval: 15s
+      timeout: 8s
+      retries: 4
+      start_period: 90s
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${PIPELINEX_HTTPS_PORT:-8443}:8443"
+    secrets: [tls_cert, tls_key]
+    networks: [application]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${FRONTEND_MEMORY_LIMIT:-128m}
+    cpus: ${FRONTEND_CPU_LIMIT:-0.5}
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-q", "-O", "/dev/null", "https://localhost:8443/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+networks:
+  database:
+    internal: true
+  application: {}
+volumes:
+  mongo_data: {}
+  mongo_config: {}
+  artifacts: {}
+secrets:
+  mongo_root_password:
+    file: ${MONGO_ROOT_PASSWORD_FILE:?Set an existing root password file}
+  mongo_app_password:
+    file: ${MONGO_APP_PASSWORD_FILE:?Set an existing application password file}
+  mongo_keyfile:
+    file: ${MONGO_KEYFILE:?Set an existing replica-set key file}
+  tls_cert:
+    file: ${PIPELINEX_TLS_CERT_FILE:?Set an existing TLS certificate file}
+  tls_key:
+    file: ${PIPELINEX_TLS_KEY_FILE:?Set an existing TLS key file}
