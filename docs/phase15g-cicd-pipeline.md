@@ -29,3 +29,11 @@ For browser verification set `PIPELINEX_E2E_PRODUCTION=1`, `PIPELINEX_E2E_VERIFY
 
 
 On an approved publishing host, retrieve the exact successful candidate archive from the reviewed run and verify its provenance and image scanning results. Authenticate to GHCR separately using a scoped credential via a safe credential store. After explicit publication approval, set PIPELINEX_PUBLISH_APPROVED=yes and run bash deploy/publish-candidate.sh COMMIT_SHA /private/candidate-directory. It validates the archive checksum, loads the two candidate images, pushes SHA tags to the proposed registry and prints immutable digest references. Publication remains unexecuted. Record the returned digest pair for both environments.
+
+## Hosted CI correction
+
+The first published CI run [52066191222](https://github.com/coder-ray-8055/PipelineX/actions/runs/52066191222) failed at MongoDB installation with an HTTP 404 for `server-8.2.asc` and APT `NO_PUBKEY 41DE058A4E7DCA05`. MongoDB's official release announcement clarifies that the 8.2 packages use the 8.0 signing key. The workflow now downloads `server-8.0.asc`, uses the matching keyring with the 8.2 Noble package repository and explicitly enables pipeline failure handling. Signature verification, the isolated replica-set test runner and authenticated production probe remain required. [MongoDB release guidance](https://www.mongodb.com/community/forums/t/mongodb-8-2-0-is-released/328889) and [official Ubuntu key installation instructions](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-ubuntu/).
+
+Local verification downloaded the vendor key and the 8.2 Noble InRelease metadata. GPG reported fingerprint 4B0752C1BCA238C0B4EE14DC41DE058A4E7DCA05 and a good signature from the MongoDB 8.0 Release Signing Key. The hosted APT installation remains the independent runtime check.
+
+The correction's fresh local backend regression returned 195 passed and one existing Windows symlink skip (90.94 seconds). The native production authentication, migrations, readiness, graceful restart and persistence probe passed. Local CI YAML and Bash syntax validation and pip consistency also passed.
