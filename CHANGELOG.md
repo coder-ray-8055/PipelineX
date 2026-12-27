@@ -121,3 +121,9 @@ Phase 14 is complete, bringing PipelineX to **15 of 16 phases (93.75%)**.
 ### Phase 10
 
 - Added verified, training-only global and local explanations for attested baseline and optimized models. Linear and Tree SHAP, input-independent dummy summaries, and fitted lineage are available with saved report history.
+
+### Phase 15 — Milestone 15G (conditionally accepted)
+
+- Added pinned read-only CI, isolated native backend regression runner, production browser test integration, fail-closed dependency audits and an explicitly dispatched release candidate workflow.
+- Added provider-neutral digest-based deployment, isolated container smoke test and operator recovery procedures. Hosted and Docker verification remain pending.
+- Isolated production test previews from Vite project command-lock conflicts using the existing unique ports and build directories.

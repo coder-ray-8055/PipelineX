@@ -370,3 +370,7 @@ The optional external adapter uses an explicit opt-in per message and fixed Resp
 ## Phase 15 — Milestone 15D measured optimization
 
 Mongo migration 4 adds an owner/date descending index for global job history. Job list retrieval projects only public fields, applies the original limit before resource filtering, and checks active dataset ownership in one batched query. The project-scoped index and all single-runtime/security constraints remain. Descriptive profiling reuses request-local exact string frequencies and uses compact duplicate identities for string/None rows while preserving typed mixed spreadsheet semantics. There is no cross-request dataset cache, fold-sharing or change in training methodology. See [the performance comparison](docs/phase15d-optimization-report.md) for measured results and verification boundaries.
+
+## Phase 15G delivery architecture
+
+The CI configuration uses ephemeral isolated test environments. Candidate delivery builds the existing single-runtime Compose topology, checks startup on an isolated runner and archives SHA-tagged images. Deployment references use immutable digests with separate stage-specific config and credentials. See [deployment architecture](docs/phase15g-deployment-architecture.md).

@@ -102,3 +102,13 @@ The [15E verification report](phase15e-verification.md) distinguishes measured b
 Milestone 15F is conditionally accepted for the verified native production configuration. All existing release gates remain active, including containerized resource and performance measurements, volume ownership and backup restoration. Actual container runtime verification is mandatory before full containerization acceptance. See [15F verification](phase15f-verification.md).
 
 - [x] R31 resolved for the verified Chromium workflow. The progressbar semantics, full browser regression and two additional mobile repeats passed. The pre-existing manual accessibility gate and thirteen incomplete automated findings remain open.
+
+## 15G follow-up
+
+- [ ] Execute hosted CI at the reviewed checkpoint and confirm regression, security and report retention behavior.
+- [ ] Execute the manual candidate workflow on a Docker-enabled runner after CI is green. Scan images, verify containerized ML equivalence, persistence, restoration and resource limits.
+- [ ] Validate staging promotion, rollback and release approvals on an authorized deployment host.
+
+See [15G CI/CD](phase15g-cicd-pipeline.md). All earlier release gates remain active.
+
+Actual verification evidence and the full release gate matrix are recorded in [15G verification](phase15g-verification.md).

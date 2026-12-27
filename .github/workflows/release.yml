@@ -1,0 +1,38 @@
+name: Release candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: release-candidate
+  cancel-in-progress: false
+jobs:
+  images:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Require successful CI for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&per_page=1" --jq '.workflow_runs[0].conclusion' | grep -Fx success
+      - name: Verify container startup on isolated runner
+        run: bash deploy/container-smoke.sh
+      - name: Build candidate images without publishing
+        run: |
+          docker tag "pipelinex-smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-backend" "pipelinex-backend:$GITHUB_SHA"
+          docker tag "pipelinex-smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-frontend" "pipelinex-frontend:$GITHUB_SHA"
+          mkdir -p reports
+          docker image inspect --format '{{.Id}}' "pipelinex-backend:$GITHUB_SHA" "pipelinex-frontend:$GITHUB_SHA" > reports/image-ids.txt
+          docker save "pipelinex-backend:$GITHUB_SHA" "pipelinex-frontend:$GITHUB_SHA" | gzip > reports/images.tar.gz
+          sha256sum reports/images.tar.gz > reports/images.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-${{ github.sha }}-${{ github.run_attempt }}
+          path: reports/
+          retention-days: 7

@@ -15,8 +15,8 @@ PipelineX is an open-source platform for transparent, reproducible data science 
 | **Completed Phases** | **15/16** (Phase 0 through Phase 14) |
 | **Overall Progress** | **93.75%** |
 | **Current Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
-| **Accepted Phase 15 milestones** | **6/8 (75%)** (15A–15D accepted, 15E and 15F conditionally accepted) |
-| **Next Milestone** | **15G — Deployment & CI/CD**, awaiting approval; Docker verification pending |
+| **Accepted Phase 15 milestones** | **7/8 (87.5%)** (15A–15D accepted, 15E–15G conditionally accepted) |
+| **Next Milestone** | **15H — Final Acceptance**, awaiting approval; hosted CI and Docker verification pending |
 | **Remaining Phases** | **1** |
 | **Last Updated** | December 26, 2026 |
 | **Development Status** | Active Development |
@@ -254,3 +254,7 @@ Open Ask your data from a project or a supported worksheet workspace. Local evid
 An optional OpenAI adapter uses the Responses API via Python's standard library. Configure `ASSISTANT_EXTERNAL_ENABLED=true`, `ASSISTANT_PROVIDER=openai`, `ASSISTANT_MODEL` and `ASSISTANT_API_KEY` in a private backend environment only if you intend to use it. Each external request requires explicit consent. Only predefined topic names and anonymous evidence identifiers indicating the availability of numeric evidence are transmitted. No raw questions, names, source identifiers, rows or numerical values are sent. The provider can organize existing evidence; all displayed factual content is generated from the verified local records. The provider is optional and failures return local guidance. Live paid requests were not performed in Phase 14 verification.
 
 Run one API process with one dedicated storage root and replica-set database. The runtime refuses competing processes for the same storage and incompatible database runtime scopes. Do not use multiple Uvicorn workers. After an unclean shutdown, review interrupted jobs and any still-running external compute processes before restarting. Production multi-host coordination and operational hardening are scheduled for the next phase.
+
+### CI and deployment preparation (15G)
+
+See [CI/CD](docs/phase15g-cicd-pipeline.md), [deployment architecture](docs/phase15g-deployment-architecture.md), [operations](docs/phase15g-operations-runbook.md) and [security](docs/phase15g-security-report.md). GitHub-hosted execution, container runtime checks and public promotion remain pending release gates.

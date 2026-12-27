@@ -1,0 +1,9 @@
+# Use only immutable registry references for delivery. The original compose file
+# remains the source of service topology, credentials and resource limits.
+services:
+  backend:
+    image: ${PIPELINEX_BACKEND_IMAGE:?Set backend image digest}
+    pull_policy: always
+  frontend:
+    image: ${PIPELINEX_FRONTEND_IMAGE:?Set frontend image digest}
+    pull_policy: always

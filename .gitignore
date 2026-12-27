@@ -29,3 +29,6 @@ storage/database/
 .idea/
 .DS_Store
 Thumbs.db
+
+# CI-generated synthetic reports
+/reports/

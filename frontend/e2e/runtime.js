@@ -74,7 +74,8 @@ export const test = base.extend({
       const production=process.env.PIPELINEX_E2E_PRODUCTION==='1'
       const build=join(folder,'production')
       if(production)await run(process.execPath,[vite,'build','--outDir',build],{cwd:frontend,env:environment})
-      start(process.execPath,[vite,...(production?['preview','--outDir',build]:[]),'--host','127.0.0.1','--port',String(webPort),'--strictPort'],frontend,'vite')
+      // Each harness owns a unique port and build directory; it may coexist with another test preview.
+      start(process.execPath,[vite,...(production?['preview','--outDir',build,'--bypass-lock']:[]),'--host','127.0.0.1','--port',String(webPort),'--strictPort'],frontend,'vite')
       await expect.poll(()=>readiness(web),{timeout:30_000}).toBe(true)
       await use({api,web,folder,fixtureFolder,storage,control,environment,python,production,build,
         restart:async()=>{await stop(backend);await startApi()},

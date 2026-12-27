@@ -184,7 +184,7 @@ Verified 141 backend and 23 frontend tests, the production build, dependency che
 
 ## Phase 15 — Testing, Security, Optimization and Deployment
 
-**Status: In progress — Milestones 15A–15D accepted. Milestone 15E conditionally accepted for the verified local Chromium environment. Milestone 15F conditionally accepted for the verified native production configuration, with Docker verification pending. 15G–15H await approval.**
+**Status: In progress — Milestones 15A–15D accepted. Milestone 15E conditionally accepted for the verified local Chromium environment. Milestone 15F conditionally accepted for the verified native production configuration, with Docker verification pending. 15G conditionally accepted for locally verified CI/CD infrastructure. 15H awaits approval.**
 
 - 15A: Executed a fresh isolated MongoDB replica-set regression baseline with development-only coverage tools. Final results: 178 backend tests and 30 frontend tests passed (208 total), frontend build passed, and Python/npm dependency and Git checks passed. Corrected backend coverage is 88.02% statements, 72.04% branches and 84.11% combined across 100 production modules. Node's imported-module coverage is 93.26% lines, 78.80% branches and 83.00% functions across 14 modules; full React rendering remains planned for 15B.
 - Inventoried 118 business method/path pairs against the runtime OpenAPI contract; recorded authorization, request limits, rate coverage and test evidence. Created 16 deterministic synthetic fixture files twice with matching manifests and independently checked numerical/shape invariants. Documented the reproducible baseline, testing strategy, security/technical-debt register, and future performance methodology with provisional budgets in `docs/phase15a-*`.
@@ -199,6 +199,8 @@ Verified 141 backend and 23 frontend tests, the production build, dependency che
 
 The approved R31 correction provides valid progressbar semantics and preserves workspace behavior. Final checkpoint verification passed 195 backend, 36 frontend and five browser tests plus two mobile repetitions (236 unique passing, 238 passing executions).
 
-PipelineX has completed **15 of 16 phases (93.75%)** with **6 of 8 Phase 15 milestones accepted (75%)**, including conditional acceptance of 15E and 15F. Docker runtime verification remains pending. Milestone 15G requires explicit approval.
+PipelineX has completed **15 of 16 phases (93.75%)** with **7 of 8 Phase 15 milestones accepted (87.5%)**, including conditional acceptance of 15E, 15F and 15G. Docker runtime verification remains pending. Hosted CI and deployment verification remain pending.
 
 Update the README Project Development Status section at each verified development checkpoint so it reflects the latest completed phase.
+
+- 15G: Local delivery infrastructure implemented, including read-only CI, manually dispatched release candidates, isolated container smoke configuration, digest-based release and publication scripts, and operations documentation. Fresh regression passed 195 backend, 36 frontend, five production browser scenarios and two mobile repeats (236 unique, 238 final passing executions, one prior Windows skip). Remote execution, Docker, production promotion and the existing release gates remain pending. See [verification](docs/phase15g-verification.md). Conditionally accepted by the project owner.
