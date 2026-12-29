@@ -5,23 +5,23 @@
 
 PipelineX is an open-source platform for transparent, reproducible data science and machine learning workflows. Its local workspace takes you from spreadsheet upload and review through model comparison, held-out evaluation, explanations, predictions on new records, and fitted model exports.
 
-![Development progress: 93.75% complete](https://img.shields.io/badge/development_progress-93.75%25_complete-6366F1)
+![Development progress: 100% complete](https://img.shields.io/badge/development_progress-100%25_complete-6366F1)
 
 ## Project Development Status
 
 | Milestone | Status |
 |---|---|
-| **Latest Completed Phase** | **Phase 14 — AI assistant and background job processing** |
-| **Completed Phases** | **15/16** (Phase 0 through Phase 14) |
-| **Overall Progress** | **93.75%** |
+| **Latest Completed Phase** | **Phase 15 — Testing, security, optimization, and deployment (conditionally accepted)** |
+| **Completed Phases** | **16/16** (Phase 0 through Phase 15) |
+| **Overall Progress** | **100%** |
 | **Current Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
-| **Accepted Phase 15 milestones** | **7/8 (87.5%)** (15A–15D accepted, 15E–15G conditionally accepted) |
-| **Next Milestone** | **15H — Final Acceptance**, awaiting approval; hosted CI and Docker verification pending |
-| **Remaining Phases** | **1** |
-| **Last Updated** | December 26, 2026 |
-| **Development Status** | Active Development |
+| **Accepted Phase 15 milestones** | **8/8 (100%)** (15A–15D accepted, 15E–15H conditionally accepted) |
+| **Next Milestone** | **Pre-deployment verification** — production release gates pending |
+| **Remaining Phases** | **0** |
+| **Last Updated** | December 29, 2026 |
+| **Development Status** | Planned implementation complete; production release pending |
 
-Phase numbering starts at zero, so completing Phase 14 brings the completed phase count to 15.
+All sixteen planned phases are complete, with conditional acceptance of the final milestone.
 
 Milestone 15E reduced initial JavaScript by 16.71% and idle Activity requests by 90%. See [15E verification](docs/phase15e-verification.md) for measurements and limitations. The [15D verification](docs/phase15d-verification.md) records the earlier measured 66.5% profile median improvement and exact ML correctness comparisons.
 
@@ -257,4 +257,8 @@ Run one API process with one dedicated storage root and replica-set database. Th
 
 ### CI and deployment preparation (15G)
 
-See [CI/CD](docs/phase15g-cicd-pipeline.md), [deployment architecture](docs/phase15g-deployment-architecture.md), [operations](docs/phase15g-operations-runbook.md) and [security](docs/phase15g-security-report.md). GitHub-hosted execution, container runtime checks and public promotion remain pending release gates.
+See [CI/CD](docs/phase15g-cicd-pipeline.md), [deployment architecture](docs/phase15g-deployment-architecture.md), [operations](docs/phase15g-operations-runbook.md) and [security](docs/phase15g-security-report.md). The hosted regression passed. The Python security audit, container runtime checks and public promotion remain pending release gates.
+
+### Final acceptance (15H)
+
+The [final acceptance audit](docs/phase15h-final-acceptance.md) records the fresh local regression, security, performance and deployment verification. The hosted regression passed and the Python security gate remains failed on an unresolved Pillow advisory. The owner conditionally accepted Milestone 15H.

@@ -112,3 +112,7 @@ Milestone 15F is conditionally accepted for the verified native production confi
 See [15G CI/CD](phase15g-cicd-pipeline.md). All earlier release gates remain active.
 
 Actual verification evidence and the full release gate matrix are recorded in [15G verification](phase15g-verification.md).
+
+## 15H verification
+
+The [15H final acceptance report](phase15h-final-acceptance.md) records the fresh full local regression, security audit, production browser checks and smoke performance results. Hosted CI regression passed at the 15G correction, with the Python security job failing. All release gates remain active pending resolution or approved release assessment.

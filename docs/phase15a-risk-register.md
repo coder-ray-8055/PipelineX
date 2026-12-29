@@ -77,3 +77,9 @@ R26 (Medium, transient reliability observation): the first 15C browser run encou
 - R30: Docker remains unavailable and no runtime verification was attempted during the continuation. See the 15G operations runbook for isolated smoke, restoration and rollback procedures.
 - R32: Browser startup failures were observed inside the Windows sandbox. The existing production suite passed outside the sandbox. A subsequent run collided with Vite's preview command lock. The test-only harness explicitly bypasses this project-global lock for isolated preview ports and build directories; production application code is unaffected.
 - All nine previous release gates, including 13 outstanding accessibility findings, remain open.
+
+## 15H final acceptance assessment
+
+- R27 remains open: fresh strict Python audit reported CVE-2026-137940, no fix versions, installed/latest Pillow 13.0.0. npm audit reported zero vulnerabilities.
+- R11/R19 hosted regression passed at the 15G correction checkpoint; aggregate hosted CI remains red due to the Python security audit.
+- R26, R28, R29, R30 and R13 remain open as assessed in [15H final acceptance](phase15h-final-acceptance.md). All earlier release gates remain tracked.
