@@ -1,93 +1,336 @@
+<div align="center">
+
+<img src="frontend/public/favicon.svg" alt="PipelineX logo" width="72" />
+
 # PipelineX
 
-**Intelligent Data Science & Machine Learning Automation Platform**  
-*From raw data to intelligent models.*
+**From Raw Data to Intelligent Predictions**
 
-PipelineX is an open-source platform for transparent, reproducible data science and machine learning workflows. Its local workspace takes you from spreadsheet upload and review through model comparison, held-out evaluation, explanations, predictions on new records, and fitted model exports.
+*An end-to-end automated machine learning platform.*
 
-![Development progress: 100% complete](https://img.shields.io/badge/development_progress-100%25_complete-6366F1)
+[![Implementation: 16 of 16 phases](https://img.shields.io/badge/Implementation-16%2F16%20phases-6366F1?style=flat-square)](PROGRESS.md)
+[![Local regression: 236 passing tests](https://img.shields.io/badge/Local%20regression-236%20passed-238636?style=flat-square)](docs/phase15h-final-acceptance.md)
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](backend/requirements.txt)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6366F1?style=flat-square)](LICENSE)
+[![Public deployment pending](https://img.shields.io/badge/Public%20deployment-Pending-D97706?style=flat-square)](docs/phase15h-final-acceptance.md)
 
-## Project Development Status
+[Explore features](#key-features) · [View screenshots](#application-showcase) · [Run locally](#installation-and-local-setup) · [Read the architecture](ARCHITECTURE.md)
 
-| Milestone | Status |
-|---|---|
-| **Latest Completed Phase** | **Phase 15 — Testing, security, optimization, and deployment (conditionally accepted)** |
-| **Completed Phases** | **16/16** (Phase 0 through Phase 15) |
-| **Overall Progress** | **100%** |
-| **Current Phase** | **Phase 15 — Testing, security, optimization, and deployment** |
-| **Accepted Phase 15 milestones** | **8/8 (100%)** (15A–15D accepted, 15E–15H conditionally accepted) |
-| **Next Milestone** | **Pre-deployment verification** — production release gates pending |
-| **Remaining Phases** | **0** |
-| **Last Updated** | December 29, 2026 |
-| **Development Status** | Planned implementation complete; production release pending |
+</div>
 
-All sixteen planned phases are complete, with conditional acceptance of the final milestone.
+![PipelineX landing page with pipeline illustration](docs/assets/screenshots/home.png)
 
-Milestone 15E reduced initial JavaScript by 16.71% and idle Activity requests by 90%. See [15E verification](docs/phase15e-verification.md) for measurements and limitations. The [15D verification](docs/phase15d-verification.md) records the earlier measured 66.5% profile median improvement and exact ML correctness comparisons.
+> **Development status: Complete — 16/16 planned implementation phases.** Final scope acceptance includes conditional milestones. PipelineX has been validated locally. Public deployment and production release remain pending.
 
-Milestone 15F introduces a proposed single-runtime Compose configuration, production secret-file support, private persistent volumes and operational readiness. Final checkpoint verification passed 195 backend tests, 36 frontend tests and five production browser scenarios, plus two additional mobile classification repeats. One existing Windows symlink test was skipped. Docker is unavailable on the verification host. See [container configuration and startup instructions](docs/phase15f-production-configuration.md) and [15F verification](docs/phase15f-verification.md) for the current verification boundary.
+---
 
-### Development roadmap checklist
+## Contents
 
-- [x] Phase 0 — Project Foundation
-- [x] Phase 1 — Modern Website UI
-- [x] Phase 2 — Data Intelligence
-- [x] Phase 3 — Smart Cleaning
-- [x] Phase 4 — AutoEDA
-- [x] Phase 5 — Intelligent Preprocessing Engine
-- [x] Phase 6 — Feature Engineering Engine
-- [x] Phase 7 — AutoML Engine
-- [x] Phase 8 — Hyperparameter Optimization
-- [x] Phase 9 — Model Evaluation Engine
-- [x] Phase 10 — Explainable AI
-- [x] Phase 11 — Pipeline Orchestrator and Visual Builder
-- [x] Phase 12 — Export and prediction engine
-- [x] Phase 13 — Database, authentication, and experiment tracking
-- [x] Phase 14 — AI assistant and background job processing
-- [ ] Phase 15 — Testing, security, optimization, and deployment
+- [Project overview and motivation](#project-overview-and-motivation)
+- [Key features](#key-features)
+- [End-to-end ML workflow](#end-to-end-ml-workflow)
+- [Application showcase](#application-showcase)
+- [System architecture](#system-architecture)
+- [Technology stack](#technology-stack)
+- [Machine learning and explainability](#machine-learning-and-explainability)
+- [Security, storage and background jobs](#security-storage-and-background-jobs)
+- [Dataset evaluation and testing](#dataset-evaluation-and-testing)
+- [Performance benchmarks](#performance-benchmarks)
+- [Installation and local setup](#installation-and-local-setup)
+- [Development roadmap and deployment](#development-roadmap-and-deployment)
+- [Developer and license](#developer-and-license)
 
-### What works today
+## Project overview and motivation
 
-- **Data workspace** — Upload CSV or XLSX, inspect original records, review cleaning changes, and explore worksheet versions with charts.
-- **Model preparation** — Split related records together. Fit preprocessing, feature engineering, feature selection, and optional PCA within training folds.
-- **AutoML and optimization** — Compare classification baselines, logistic regression, and random forest classifiers, or regression baselines, ridge regression, and random forest regressors. Use bounded grid or seeded randomized search for supported estimators.
-- **Evaluation** — Confirm a fitted model and inspect its original held-out predictions, classification or regression metrics, and development-score gap. Reused holdouts are labeled exploratory.
-- **Explainability** — Use global rankings and local signed contributions from Linear SHAP or Tree SHAP on original training records. PCA explanations remain at the component level.
-- **Prediction and export** — Select an attested fitted model, enter new records or validate a CSV batch, then download measured predictions or a verified model ZIP. The ZIP includes fitted transformations, a schema, source requirements and dependency versions. Use Joblib only with trusted artifacts in a compatible PipelineX environment.
+PipelineX brings data science and supervised machine learning into a single interactive web workspace. Upload a real spreadsheet, understand its quality, review suggested improvements, explore patterns, prepare features, compare candidate models, evaluate a selected fitted pipeline and make predictions on new records.
 
-- **Background activity** — Submit supported ML operations and approved workflow stages, track durable progress, request cancellation, and reopen verified results.
-- **Data assistant** — Ask questions about saved analysis and model results with local evidence guidance and an optional external evidence organizer.
+A typical data science project requires coordinating separate notebooks, preprocessing scripts, model training, experiment records and inference code. This creates repeated manual work and makes reproducibility, consistent transformations and leakage prevention difficult.
 
-The React and Vite frontend calls a FastAPI and Pydantic backend. Pandas, NumPy, SciPy, OpenPyXL, Matplotlib, scikit-learn, Joblib, and **SHAP 0.54.1** support the local workflow. The interface uses Tailwind CSS, Motion, and Recharts. The project runs as a modular monolith with private local artifacts. MongoDB stores account, project, operation and experiment metadata. Private spreadsheet and fitted model files remain on the local server. Model comparisons and explanations are resource-bounded, and feature contributions describe model behavior without establishing causation.
+PipelineX makes these steps visible and configurable for both non-technical users and developers. Its goal is an approachable interface backed by real computations, versioned data, auditable model artifacts and explicit approval for consequential operations.
 
-**Final acceptance verification** — 178 backend tests and 30 frontend tests passed (**208 total**), with production build, dependency and Git diff checks. Desktop and 390 px mobile browser checks used 44 synthetic records. They verified grounded assistant results, background model comparison, actual workflow progress and cancellation, invalid optimization failure, saved model, evaluation, optimization and SHAP navigation, and persisted Activity results. A real API restart preserved the completed job and two saved assistant messages. External provider tests used mocks.
+## Key features
 
-## Local development
+| Capability | What you can do |
+| --- | --- |
+| Data intelligence | Upload CSV/XLSX, choose worksheets, inspect types, missing information, repeated records and quality estimates. |
+| Smart cleaning | Review evidence-based suggestions, preview changes, approve operations, restore versions and download improved data. |
+| Automated exploration | Explore distributions, categories, relationships, missing information and time-based patterns. Download supported charts. |
+| Intelligent preparation | Confirm a prediction target, split related records, configure filling, encoding and scaling, inspect transformed previews. |
+| Feature engineering | Extract dates, create numerical interactions, select features and optionally apply PCA. |
+| AutoML and optimization | Compare supervised baseline, linear and forest estimators using shared development folds; tune supported models. |
+| Model evaluation | Explicitly approve held-out evaluation, inspect actual metrics and saved record-level results. |
+| Explainable AI | Explore global and local SHAP contributions from training records. |
+| Visual workflow builder | Configure a worksheet-scoped DAG, validate dependencies, reuse compatible artifacts and resume saved runs. |
+| Prediction and export | Make individual and batch predictions; download actual results and fitted pipeline packages. |
+| Accounts and experiments | Create private projects, reopen saved results and compare compatible experiments. |
+| Background activity and assistant | Monitor durable jobs and ask evidence-grounded questions about authorized saved results. |
+
+Three workspace preferences support source data, already-clean data and custom workflows. Eligibility checks still govern which worksheet versions can enter model preparation.
+
+## End-to-end ML workflow
+
+The preparation and training stages require a confirmed task and target. Descriptive cleaning, exploration, feature engineering, tuning, evaluation and explanations are optional at the appropriate points.
+
+```mermaid
+flowchart TD
+    A["Upload CSV / XLSX"] --> B["Data intelligence"]
+    B --> C["Smart cleaning - optional"]
+    B --> D["AutoEDA - optional"]
+    C --> D
+    B --> E["Confirm target and split"]
+    C -->|Eligible lineage only| E
+    D -.->|Descriptive review| E
+    E --> F["Train-only preparation specification"]
+    F --> G["Feature engineering - optional"]
+    F --> H["AutoML comparison"]
+    G --> H
+    H --> I["Optimization - optional"]
+    H --> J["Verified fitted pipeline"]
+    I --> J
+    J --> K["Held-out evaluation - explicit approval"]
+    J --> L["Training-only SHAP - optional"]
+    J --> M["Individual or batch prediction"]
+    J --> N["Fitted model export"]
+    M --> O["Prediction CSV export"]
+```
+
+Evaluation, explanations and predictions have separate artifact contracts. A compatible fitted pipeline can be used for prediction without running a new held-out evaluation.
+
+## Application showcase
+
+Authentic screenshots from the final local production-build browser verification, using synthetic test data.
+
+<table>
+  <tr>
+    <td width="50%"><strong>Data intelligence</strong><br/><img src="docs/assets/screenshots/data-intelligence.png" alt="Dataset overview and computed quality assessment" /></td>
+    <td width="50%"><strong>Model evaluation</strong><br/><img src="docs/assets/screenshots/evaluation.png" alt="Held-out model confirmation and evaluation workspace" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Prediction workspace</strong><br/><img src="docs/assets/screenshots/prediction.png" alt="Fitted ridge regression prediction form" /></td>
+    <td width="50%" align="center"><strong>Responsive homepage</strong><br/><img src="docs/assets/screenshots/home-mobile.png" alt="Mobile PipelineX landing page" width="210" /></td>
+  </tr>
+</table>
+
+## System architecture
+
+PipelineX uses a modular monolith with one supported API runtime. FastAPI's service layer coordinates independently reusable data science and ML engines, version-scoped workflow execution and the background dispatcher.
+
+```mermaid
+flowchart TD
+    U["Browser"] --> FE["React / Vite workspace"]
+    FE --> API["FastAPI REST API"]
+    subgraph Runtime["Single API runtime"]
+        API --> S["Authenticated services"]
+        S --> W["Pipeline DAG orchestrator"]
+        S --> Q["Background dispatcher"]
+        W --> Q
+        S --> E["Data science and ML engines"]
+        Q --> E
+        E --> P["Fitted sklearn pipelines"]
+        S --> A["Read-only evidence assistant"]
+    end
+    S <-->|Metadata and transactions| DB[("MongoDB replica set")]
+    Q <-->|Job state and receipts| DB
+    S <-->|Private files| FS[("Dataset and artifact storage")]
+    E <--> FS
+    A --> DB
+    A --> FS
+    A -.->|Optional consented metadata only| X["External evidence organizer"]
+```
+
+The native local setup runs Vite and the API separately. The proposed container configuration adds an Nginx HTTPS frontend/reverse proxy, authenticated MongoDB and persistent volumes. Actual container runtime verification remains a release gate.
+
+See [Architecture](ARCHITECTURE.md), [API inventory](docs/phase15a-api-inventory.md) and [Deployment architecture](docs/phase15g-deployment-architecture.md).
+
+## Technology stack
+
+| Layer | Implemented technologies |
+| --- | --- |
+| Frontend | <img src="https://skillicons.dev/icons?i=react,js,vite,tailwind" alt="React, JavaScript, Vite and Tailwind CSS" /><br/>React Router, Motion, Lucide React, Recharts, React Flow |
+| Backend | <img src="https://skillicons.dev/icons?i=py,fastapi" alt="Python and FastAPI" /><br/>Python, FastAPI, Pydantic, Uvicorn |
+| Machine learning and data science | <img src="https://skillicons.dev/icons?i=sklearn" alt="scikit-learn" /><br/>scikit-learn, Pandas, NumPy, SciPy, OpenPyXL, Matplotlib, SHAP, Joblib |
+| Database and storage | <img src="https://skillicons.dev/icons?i=mongodb" alt="MongoDB" /><br/>PyMongo, private local artifact storage |
+| DevOps and development tools | <img src="https://skillicons.dev/icons?i=git,githubactions,docker,nginx,npm" alt="Git, GitHub Actions, Docker, Nginx and npm" /><br/>pytest, Node test runner, Playwright, axe-core, Docker Compose configuration |
+
+Exact dependencies live in [backend/requirements.txt](backend/requirements.txt), [backend/requirements-dev.txt](backend/requirements-dev.txt) and [frontend/package.json](frontend/package.json).
+
+## Machine learning and explainability
+
+### Data analysis and cleaning
+
+Profiling computes descriptive statistics and a quality estimate using completeness (60%) and exact-row uniqueness (40%). Recommendations reflect computed missing values, repeats, unusual values, potential identifiers and formatting problems. Users can approve individual cleaning operations and inspect immutable source and derived worksheet versions.
+
+AutoEDA provides distributions, frequency charts, box plots, scatter plots, Pearson and Spearman relationships, group comparisons and date summaries. Descriptive relationships do not establish causation or predictive usefulness.
+
+### Data preprocessing
+
+| Technique | Supported options |
+| --- | --- |
+| Splitting | Reproducible train/test split, stratification when feasible, duplicate and group isolation |
+| Imputation | Mean, median, most frequent, constant and no fill, subject to type validation |
+| Categories | One-hot or ordinal encoding, optional whitespace and case normalization, explicit unseen-category handling |
+| Scaling | Standard, min-max, robust or no scaling |
+| Pipeline | Rebuildable sklearn Pipeline and ColumnTransformer with fitted preview artifacts stored separately |
+
+### Feature engineering
+
+- Calendar features including year, month, day, weekday, quarter and weekend.
+- Log1p, uniform or quantile binning, and user-selected arithmetic interactions with safe division.
+- Variance and correlation filtering, F-score, mutual information and ExtraTrees-based selection.
+- Optional PCA with component-count or explained-variance controls.
+- Feature names, lineage, selection explanations, training-only diagnostics and resource limits.
+
+### Automated model selection
+
+| Task | Simple baseline | Linear model | Ensemble |
+| --- | --- | --- | --- |
+| Classification | Most-frequent DummyClassifier | Logistic regression | RandomForestClassifier |
+| Regression | Median DummyRegressor | Ridge regression | RandomForestRegressor |
+
+Candidates use identical development folds, with stratified or grouped strategies where applicable. Classification ranks by balanced accuracy (higher is better); regression ranks by positive mean absolute error (lower is better). Only candidates completing all folds are ranked. A winning baseline is reported transparently.
+
+### Hyperparameter optimization
+
+Bounded grid and seeded randomized searches tune eligible linear and random forest candidates using the original development folds. A verified optimized fitted pipeline is published separately after successful refit and reload.
+
+### Model evaluation
+
+Classification evaluation includes accuracy, balanced accuracy, precision, recall, F1, confusion matrices and probability-based metrics where supported. Regression includes MAE, MSE, RMSE, R² and median absolute error.
+
+Held-out evaluation requires explicit model confirmation. Overlapping holdout reuse is recorded and subsequent results are marked exploratory.
+
+### Explainable AI using SHAP
+
+SHAP 0.54.1 supports global and local explanations for compatible fitted models.
+
+- Linear SHAP for ridge and logistic regression.
+- Tree SHAP for random forests.
+- Input-independent explanations for dummy estimators.
+- Encoded-feature grouping and component-level explanations for PCA.
+- Training-only reference and explained records, with additivity checks.
+
+Contributions describe fitted model behavior on the chosen reference distribution.
+
+### Data leakage prevention
+
+PipelineX audits worksheet lineage, protects confirmed targets, groups related records and persists exact partitions. Learned preprocessing, feature ranking, selection and PCA are rebuilt independently within each development fold. Fitted preview transformers are excluded from model-development input.
+
+Descriptive cleaning may create a useful export while making that version ineligible for training. Full-dataset learned fills and destructive cleaning are blocked by lineage checks for prediction preparation. The source worksheet and training-only rules remain available.
+
+The safeguards cannot establish the safety of data preparation performed outside PipelineX or guarantee detection of every target proxy.
+
+### Prediction and model export
+
+Select a compatible baseline or optimized fitted pipeline, provide a single record or upload a CSV batch and validate the exact fitted input schema. Classification exposes readable labels and supported probabilities. Regression returns numerical predictions.
+
+Downloads include formula-safe prediction CSVs and verified fitted-model ZIPs containing the pipeline, input schema, provenance and dependency metadata. Joblib artifacts must come from trusted sources and be loaded with compatible dependencies.
+
+## Security, storage and background jobs
+
+| Area | Implemented behavior |
+| --- | --- |
+| Authentication | Argon2id password hashing, opaque HttpOnly sessions, expiry and CSRF protection |
+| Authorization | Owned projects, datasets, experiments, jobs and artifact access |
+| API protection | Host/origin checks, bounded request sizes, rate and admission controls, redacted errors |
+| Database | MongoDB replica-set transactions, migrations, indexes, job reservations and receipts |
+| File storage | Private original bytes, worksheet versions, profiles and fitted artifacts, checksum and path validation |
+| Background jobs | One expensive ML execution slot, durable job state, cancellation boundaries, safe retries, restart reconciliation |
+| Data assistant | Local evidence-based guidance without an API key; optional consented external evidence organization |
+
+Jobs execute inside the supported single runtime. A running fit may reach a safe publication boundary before cancellation. Ambiguous interrupted training is not automatically repeated. The assistant has no execution tools and keeps private records in the authorized local evidence scope.
+
+See [Security audit](docs/phase15c-security-audit.md), [Operations runbook](docs/phase15g-operations-runbook.md) and [Risk register](docs/phase15a-risk-register.md).
+
+## Dataset evaluation and testing
+
+### Real-world dataset verification
+
+The accepted local generalization audit exercised upload, profiling, cleaning review and version operations, exploration, preparation, feature engineering, training, held-out evaluation and prediction on five independently selected datasets.
+
+| Dataset | Task | Records | Train / holdout | Leading model | Held-out result |
+| --- | --- | ---: | ---: | --- | --- |
+| Iris | Multiclass classification | 150 | 111 / 39 | Logistic regression | 97.44% accuracy · 97.22% balanced accuracy |
+| Wine | Multiclass classification | 178 | 133 / 45 | Logistic regression | 100% accuracy · 100% balanced accuracy |
+| Breast Cancer Wisconsin | Binary classification | 569 | 426 / 143 | Logistic regression | 98.60% accuracy · 98.50% balanced accuracy |
+| Diabetes | Regression | 442 | 331 / 111 | Ridge regression | MAE 41.51 · RMSE 53.32 · R² 0.486 |
+| Titanic | Binary classification | 891 | 670 / 221 | Random forest | 81.90% accuracy · 80.44% balanced accuracy |
+
+All five completed the applicable recorded workflow. Titanic includes missing information and mixed, imbalanced, high-cardinality inputs; a separate high-cardinality run also passed.
+
+These are individual historical benchmark results on the recorded splits, with no guarantee of accuracy or compatibility on arbitrary datasets. The audit is distinct from the full automated regression suite. The cleaning version was checked separately, while training used an eligible source version. Downloaded datasets and generated model artifacts remain private.
+
+The accepted synthetic audit covered nine edge-case conditions across its combined fixture and prediction checks: duplicates, constant columns, all-null columns, extreme outliers, missing entries, identifiers, high cardinality, invalid prediction values and unseen categories. An initial synthetic preparation configuration failed validation; the corrected synthetic workflow completed successfully.
+
+### Latest documented regression results
+
+| Verification | Local final acceptance | Hosted Linux regression |
+| --- | ---: | ---: |
+| Backend (pytest) | 195 passed, 1 skipped | 196 passed |
+| Frontend (Node) | 36 passed | 36 passed |
+| Browser E2E (Playwright) | 5 passed | 5 passed |
+| **Total passing** | **236** | **237** |
+
+The Windows skip was a filesystem symlink test that passed on Linux. Local production build, dependency consistency and static configuration checks passed. Automated browser accessibility scanning reported zero violations in 39 scans, with 13 incomplete findings requiring manual review.
+
+The Python dependency security audit remains failed because of Pillow CVE-2026-137940. The hosted regression and security jobs have distinct outcomes.
+
+Evidence: [Final acceptance audit](docs/phase15h-final-acceptance.md) · [Hosted regression run](https://github.com/coder-ray-8055/PipelineX/actions/runs/52066738180) · [End-to-end testing](docs/phase15b-verification.md).
+
+## Performance benchmarks
+
+Historical local before-and-after measurements from the Phase 15D and 15E optimization work.
+
+| Measurement | Before | After | Observed reduction |
+| --- | ---: | ---: | ---: |
+| Profile time, 1,000 rows (median) | 0.0605 s | 0.0231 s | 61.9% |
+| Profile time, 10,000 rows (median) | 0.4617 s | 0.1399 s | 69.7% |
+| Profile time, 100,000 rows (median) | 5.337 s | 1.786 s | 66.5% |
+| Profile sampled RSS, 100,000 rows | 319.5 MiB | 267.2 MiB | 16.4% |
+| Global job-history median latency | 31.34 ms | 8.52 ms | 72.8% |
+| Initial frontend JavaScript | Baseline | Optimized | 16.71% |
+| Idle Activity polling requests | Baseline | Optimized | 90% |
+
+The profile results matched exact output hashes. Independent workflow comparisons matched partitions, fold scores, prediction values, evaluation metrics and SHAP contributions. These observations are local measurements; production capacity and concurrent expensive workflows still need verification.
+
+[Backend benchmark report](docs/phase15d-optimization-report.md) · [Frontend optimization](docs/phase15e-verification.md).
+
+## Installation and local setup
 
 ### Prerequisites
 
-- Python 3.13.7 was verified for the Phase 10 stack.
-- Node.js 20.19+ or 22.12+
-- npm and Git
-- MongoDB 8.2 and mongosh with a transaction-capable replica set (8.2.6 verified)
+- Python 3.13 (3.13.7 verified).
+- Node.js 20.19+ or 22.12+ and npm (22.18.0 used by CI).
+- Git, MongoDB 8.2 and mongosh, with a transaction-capable local replica set.
+- PowerShell for the examples below. No global package installation is required.
 
-### Configure and run
+### 1. Clone the repository
 
-From the repository root, start your dedicated local replica set if it is not already running. The database directory is ignored by Git. Do this in a separate terminal.
+```powershell
+git clone https://github.com/coder-ray-8055/PipelineX.git
+cd PipelineX
+```
+
+### 2. Start a dedicated local MongoDB replica set
+
+Create the Git-ignored database directory and start MongoDB in a separate terminal. Ensure mongod is available on your PATH, or invoke it using your installation's executable.
 
 ```powershell
 New-Item -ItemType Directory -Force storage/database/phase13
-& "C:/Program Files/MongoDB/Server/8.2/bin/mongod.exe" --dbpath storage/database/phase13 --port 27028 --bind_ip 127.0.0.1 --replSet pipelinex13
+mongod --dbpath storage/database/phase13 --port 27028 --bind_ip 127.0.0.1 --replSet pipelinex13
 ```
 
-Initialize the replica set once in another terminal for a newly created database directory. Existing initialized sets should skip initialization.
+Initialize a new replica set once, in another terminal:
 
 ```powershell
 mongosh --port 27028 --eval 'rs.initiate({_id:"pipelinex13",members:[{_id:0,host:"127.0.0.1:27028"}]})'
 mongosh --port 27028 --eval "db.adminCommand({hello:1}).isWritablePrimary"
 ```
 
-Configure the API from the repository root in PowerShell. Create `.env` only if it does not already exist.
+Wait until the primary query returns true. Existing initialized replicas should skip the initialization command.
+
+### 3. Start the backend
+
+From the repository root:
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
@@ -98,7 +341,9 @@ $env:PIPELINEX_LOCAL_HTTP="1"
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-In a second terminal at the repository root:
+### 4. Start the frontend
+
+In a new terminal at the repository root:
 
 ```powershell
 cd frontend
@@ -106,13 +351,35 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173 and register an account, then create a project. Use the same hostname for the API and frontend so the session cookie is available. The development-only route /dev/diagnostics checks the API from the browser.
+| Service | Local URL |
+| --- | --- |
+| PipelineX | http://127.0.0.1:5173 |
+| FastAPI health | http://127.0.0.1:8000/api/health |
+| Development diagnostics | http://127.0.0.1:5173/dev/diagnostics |
 
-### Verify
+Register an account with a password of at least 12 characters, create a project and upload a CSV or XLSX. The [synthetic sample spreadsheet](examples/sample-sales.csv) is available for a first exploration. Use the same loopback hostname for both services and one Uvicorn worker.
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/api/health
-```
+### Environment configuration
+
+Copy [.env.example](.env.example) to a private .env file.
+
+| Variable | Local purpose |
+| --- | --- |
+| PIPELINEX_ENV | Development or production security profile |
+| BACKEND_CORS_ORIGINS | Explicit local browser origins |
+| VITE_API_BASE_URL | Browser's API address |
+| PIPELINEX_MONGO_URI | Replica-set connection |
+| PIPELINEX_DATABASE | Application database |
+| PIPELINEX_LOCAL_HTTP | Explicit loopback HTTP development switch |
+| DATASET_UPLOAD_BYTES | File size limit (default 25 MB) |
+| DATASET_MAX_ROWS / DATASET_MAX_COLUMNS | Shape limits (100,000 rows / 150 columns) |
+| ASSISTANT_EXTERNAL_ENABLED | Optional external assistance, disabled by default |
+
+The additional one-million-cell limit applies to uploads. Production needs explicit HTTPS origin and host settings, secure cookies, an authenticated database and private secret files. Never commit credentials or uploaded data.
+
+### Run tests
+
+From the repository root, with the dedicated development replica set available:
 
 ```powershell
 backend/.venv/Scripts/python.exe -m pytest backend/tests
@@ -121,144 +388,105 @@ npm test
 npm run build
 ```
 
-## Environment
-
-Copy `.env.example` to `.env`. `BACKEND_CORS_ORIGINS` accepts comma-separated localhost origins only; wildcard and non-local origins are rejected. `VITE_API_BASE_URL` sets the API URL used by the browser. Never commit `.env` or private data.
-
-See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [PROGRESS.md](PROGRESS.md) for the planned system and delivery status.
-
-
-## Routes and frontend structure
-
-| Route | Purpose |
-|---|---|
-| / | Home with Features and How it works anchors |
-| /login, /register | Account access |
-| /account | Password change and sign out |
-| /projects, /projects/:projectId | Create, reopen, edit and remove projects |
-| /projects/:projectId/experiments | Review and compare experiments |
-| /projects/:projectId/experiments/:experimentId | Inspect experiment and artifact references |
-| /workspace | Three-step setup and review |
-| /workspace/data | Upload, select a worksheet, and inspect findings |
-| /docs | Plain-language project guide |
-| /about | Project mission and planned controls |
-| Unmatched URL | Custom page not found |
-| /dev/diagnostics | Development-only API connectivity |
-
-The shared header, footer, and brand live in frontend/src/components. Route views and workspace choice definitions live in frontend/src/pages. API communication lives in frontend/src/services. Shared tokens and layouts live in frontend/src/styles.css.
-
-For static production hosting, configure a fallback to index.html for browser routes. The workspace saves the three setup choices locally and remembers the active dataset identifier for the browser session. Dataset contents stay on the local server.
-
-
-
-## Analyze a spreadsheet locally
-
-Start the backend and frontend using the commands above. Open the workspace, make your setup choices, and upload a CSV or XLSX with a header row. Use [the synthetic sales example](examples/sample-sales.csv) to try the flow. Choose a worksheet when the workbook has more than one.
-
-Defaults are 25 MB per file, 100,000 records, 150 columns, 1 million cells, and 100 MB of expanded XLSX content. The first limit reached applies. Configure these values in .env using the variables in .env.example. CSV accepts UTF-8, UTF-8 with BOM, and UTF-16 with a BOM. Files that fail UTF-8 decoding fall back to Windows-1252. Comma, tab, semicolon, and pipe delimiters are detected heuristically.
-
-The overview keeps descriptive analysis beside the original file. Open Technical Details to see parser information, numerical summaries, and score weights. Remove saved dataset deletes the server copy and report. The original file on your computer stays in place.
-
-Use the default loopback address and a single Uvicorn process. The authenticated workspace enforces single-owner projects. Keep MongoDB and the API on loopback for local development. See [Architecture](ARCHITECTURE.md) for API routes, methods, and storage behavior.
-
-## Improve your data
-
-From the workspace overview, choose Improve your data. Add a suggested improvement or select a custom one, arrange the steps, preview the plan, and approve it. You can leave any suggestion out. The active version, original worksheet, saved versions, change history, and CSV/XLSX downloads are available at /workspace/data/:datasetId/improve.
-
-The cleanup tools cover missing information, repeated records, text and category formatting, numerical and date conversion, selected unusual values, and column operations. Prediction workflows save learned rules for later rather than fitting them to the spreadsheet. You can still inspect, download, or restore an older version. The original file bytes remain unchanged.
-
-Choose XLSX when you need spreadsheet applications to retain text identifiers such as 0001. CSV includes UTF-8 with a BOM and prefixes formula-like text with an apostrophe. Excel and other CSV readers can infer types when opening CSV directly, so import code columns as text. XLSX writes strings as text cells and replaces characters that cannot be represented in workbook XML.
-
-Version history is limited to 10 saved versions and 200 change events per worksheet by default. This prototype writes locally with one Uvicorn process and keeps the API bound to 127.0.0.1.
-
-## Explore a worksheet
-
-Choose Explore your data from the spreadsheet overview to open the original worksheet. Choose Explore improved data from cleaning results, or choose an individual version from cleaning history. The exploration page also lets you switch versions directly. This never changes which version is active for cleaning.
-
-View what stands out, select a recommended chart, or make a custom one. Open Technical Details for statistical measures, relationship methods, and chart settings. Expand the chart values table for exact displayed values and keyboard access. Download PNG or SVG from the active chart.
-
-Upload examples/sample-sales.csv to follow the workflow. The original file has 12 records, two records with missing values, and revenue values from 100 to 1,500. Confirming a prediction column blocks full-worksheet comparisons involving that column. Choose Prepare for predictions to split the records before fitting transformations.
-
-## Prepare for predictions
-
-From the worksheet overview, choose Prepare for predictions. Use the original sheet, or an eligible saved version from its cleaning history. Choose the answer column, predict a number or a category, and confirm. Select a held-out share and review your input columns. Open an input's settings to override how it is filled, encoded, or scaled. The preview shows the actual split and prepared rows.
-
-Original data mode starts from the uploaded worksheet. Already clean mode and custom mode can use a saved version whose history only renames or reorders columns. Custom mode opens input settings by default. A version with global fills, clipping, removed rows, or other data changes will ask you to use the original instead. This does not establish the safety of work performed before upload.
-
-Preparation creates a private preview and a reusable specification in the dataset's storage directory. The preview does not train or evaluate a prediction model. If you reach the preview limit, remove an older preview from the worksheet version where it was created.
-
-### Review dates, categories, and unusual answers
-
-Raw date and time columns are usually better left out during preparation. A date-like header is flagged in the input list. If a differently named column looks like a date in the training records, the preview asks you to exclude it or explicitly treat it as categories. Use Engineer inputs to add calendar features.
-
-Category formatting is optional. You can trim surrounding spaces or change capitalization. Leave these settings off when the distinctions matter. Wide one-hot encoding requires acknowledgment before fitting. You can also leave the column out or use numbered categories. A training-only warning flags unusually extreme numerical answers for review. It leaves those answers unchanged.
-
-## Engineer inputs
-
-Create a preparation preview, then choose Engineer inputs. Review the training-only suggestions and add a date part, nonnegative log transformation, numerical range, or explicit interaction. Select any input filtering or optional PCA settings, approve the plan, and create the preview. Expand the selection reasons, training and held-out rows, and Technical Details to inspect what changed. Individual inputs are retained unless you choose selection or PCA. Possible answer copies require review before proceeding.
-
-For a quick example, upload examples/sample-sales.csv, set revenue as the numerical answer, and save a preparation preview. In Engineer inputs, add the check_date suggestion and choose day using the year-first format. Try setting minimum variation to 0 to exclude constant prepared inputs. Leave PCA off to keep individual input names, or explicitly choose two components to inspect the training variance summary. A preview must have its exact saved split. If that split is missing, save a new preparation preview.
-
-## Build and compare baseline models
-
-Open a saved preparation or engineered feature preview and choose **Build a model**. Choose a simple reference, linear model, random forest, or a combination, then choose two to five validation folds. Each fold reserves a different part of the training records for a practice check. Related records stay together, and every candidate uses the same folds.
-
-For categories, higher balanced accuracy is better. For numbers, lower average absolute error is better. A candidate must finish every fold to be ranked. If the simple reference leads, the workspace says so. Close or reload the page and reopen the comparison from **Saved comparisons**. Only a successfully refitted and verified pipeline is stored as a usable model. Independent evaluation on the held-out records belongs to Phase 9.
-
-## Optimize a model
-
-Open a saved model comparison and choose **Optimize model**. Choose a linear model or random forest that finished all its validation folds. Grid search tries every selected combination, and randomized search tries a repeatable sample without repeats. The screen shows the estimated number of fits, including the original score check and final refit.
-
-Check the baseline and best trial side by side. An optimized pipeline is saved separately only after a successful refit and reload check. If the search reaches the two-minute deadline, completed trials remain available and no fitted optimized pipeline is published. Open a saved search to review trial scores and settings. Remove its saved searches before removing the source comparison. The held-out records remain reserved for Phase 9.
-
-## Check a final model
-
-Open an eligible saved baseline or optimized result and choose **Evaluate model**. Confirm the fitted model and, for a two-category model, the answer category of interest. PipelineX then uses the model as fitted on the original held-out records. Older models without the original evaluation manifests are still available in their original workflows. Create a fresh preparation and fitted model to evaluate them.
-
-Open **Saved evaluations** to revisit the same report. Evaluating another model or changing the category of interest on overlapping records requires acknowledgement and marks the result exploratory. Deleting a report leaves the holdout use recorded until you delete the dataset. PipelineX can only track evaluations performed here on this stored dataset.
-
-## Understand a fitted model
-
-Choose **Understand this model** from a saved baseline, optimization, or evaluation result. Choose **What the model uses** for a ranking across training records, or **Why this prediction?** for one original training record. For classification, choose the answer category to explain. Logistic regression contributions use log-odds or a decision score. Random forest classifier contributions use probability. A separate predicted probability is shown for individual classification explanations.
-
-The workspace uses the exact original training set for the reference and explained records. It groups encoded features, keeps interactions separate, and explains PCA at the component level. Use the exact contribution tables to inspect the transformed inputs. Explanations describe the fitted model on the selected sample and reference distribution. They do not establish causation.
-
-
-## Accounts, projects and experiment records
-
-Create an account with an email and password of at least 12 characters. Create a project before uploading a spreadsheet, and reopen saved worksheets from the project. Account sessions use HttpOnly cookies and session-bound CSRF protection. The local development switch is explicit. Leave `PIPELINEX_LOCAL_HTTP=0` under HTTPS.
-
-The project records actual saved preparation, feature, model comparison, optimization, evaluation, explanation, prediction, export and workflow results. Comparison checks the recorded dataset, worksheet, task, target, preparation, training fingerprint, fold assignments, metric and evaluation context. Reopening saved work does not fit models.
-
-Private legacy files created before accounts were introduced are unassigned. To import an explicitly trusted dataset, stop the API first, obtain the owner, project and dataset identifiers from the local administrator, then run the following command with the intended identifiers.
+For the isolated real-browser suite, using the installed Chromium Edge browser on Windows:
 
 ```powershell
-backend/.venv/Scripts/python.exe -m backend.services.legacy_import_service --owner <account-id> --project <project-id> --dataset <dataset-id> --confirm
+$env:PIPELINEX_E2E_PRODUCTION="1"
+$env:PIPELINEX_E2E_VERIFY="1"
+npx playwright test
 ```
 
-Import preserves source bytes and checks recorded model manifests without loading pickle files. Failed integrity checks leave files quarantined. Remove a project only after confirming its spreadsheets and results should be deleted. The server blocks removal while operations are active and retains evaluation exposure metadata as deletion tombstones.
+Run the browser commands from frontend/ after installing its locked dependencies. See [E2E reproduction guide](docs/phase15b-verification.md) and [CI/CD guide](docs/phase15g-cicd-pipeline.md) for the fixture setup, browser environment, logs and Linux commands.
 
-The local limits are 50 projects, 50 datasets, a 500 MB private storage admission limit, 8 active operation reservations and 2,000 retained operation receipts per account. Existing per-engine limits still apply. Concurrent outputs can exceed the admission estimate within existing per-artifact bounds. Use one API process. A restart reconciles published metadata and incomplete deletion reservations without repeating computation. The isolated test suite creates dedicated `pipelinex13_test_*` databases on the configured replica set.
+## Project directory structure
 
+```text
+PipelineX/
+├── frontend/
+│   ├── src/             # Pages, reusable components, hooks and API services
+│   ├── public/          # Brand assets
+│   ├── tests/           # Node regression tests
+│   └── e2e/             # Real browser workflows
+├── backend/
+│   ├── api/             # REST endpoints
+│   ├── core/            # Settings and runtime controls
+│   ├── database/        # MongoDB persistence
+│   ├── engines/         # Analysis and machine learning
+│   ├── pipeline/        # Workflow orchestration
+│   ├── schemas/         # Request and response contracts
+│   ├── services/        # Application and artifact services
+│   ├── workers/         # Bounded computation workers
+│   ├── tests/           # Unit and integration tests
+│   └── main.py          # FastAPI entry point
+├── deploy/              # Container and release operations
+├── scripts/             # Verification and benchmark tools
+├── docs/                # Architecture evidence and screenshots
+├── examples/            # Synthetic example data
+├── storage/             # Private runtime data (Git-ignored)
+├── .github/workflows/   # CI and release workflows
+├── compose.yaml
+├── ARCHITECTURE.md
+├── DESIGN_SYSTEM.md
+├── PROGRESS.md
+├── ROADMAP.md
+└── README.md
+```
 
-## Background activity and the data assistant
+## Development roadmap and deployment
 
-From a project, open Activity to see submitted jobs and their saved results. AutoML, optimization, evaluation, training-only SHAP, batch prediction, model export and workflow stage execution can be submitted through the background queue. Existing synchronous API routes continue to support direct callers. Submitted jobs can continue while the single local API process remains running, even after the browser closes. Progress reflects completed workflow stages and optimization trials where available. Other operations show an indeterminate state.
+| Phases | Delivered scope | Status |
+| --- | --- | --- |
+| 0–1 | Foundation and website design | Complete |
+| 2–4 | Data intelligence, cleaning and AutoEDA | Complete |
+| 5–6 | Preprocessing and feature engineering | Complete |
+| 7–10 | AutoML, tuning, evaluation and SHAP | Complete |
+| 11–12 | Visual orchestration, prediction and export | Complete |
+| 13–14 | Database, accounts, experiments, assistant and jobs | Complete |
+| 15 | Testing, hardening, optimization and deployment preparation | Conditionally accepted |
 
-Queued jobs can be cancelled immediately. A running job requests cancellation and waits for a safe boundary or reaps a supported isolated compute child before reporting cancellation. An in-process fit or evaluation may finish and publish a valid result. Interrupted fitting is never automatically repeated. Review saved results and only retry when the job is explicitly eligible. A workflow requiring a new evaluation approval must be reviewed in the existing workflow and evaluation workspaces.
+**Development Status: Complete — 16/16 Planned Implementation Phases**
 
-The browser retains the original request identity across a refresh or an ambiguous network response until the saved report is retrieved or a definite terminal result is observed. Equivalent active work cannot be queued again through retry. Activity links open the exact saved report and preserve the worksheet and model preparation references.
+**Public Deployment: Pending**
 
-Open Ask your data from a project or a supported worksheet workspace. Local evidence guidance works without external credentials. The assistant reads authorized stored profiles, exploration insights, preparation, feature and model reports, and training-only explanations. It shows supporting values from those records, unavailable-information messages and historical worksheet context. It has no execution tools.
+PipelineX operates in the verified local environment. Public cloud deployment is awaiting suitable zero-cost infrastructure, dependency security remediation and deployment-specific verification. The final milestone is conditionally accepted and production release remains blocked.
 
-An optional OpenAI adapter uses the Responses API via Python's standard library. Configure `ASSISTANT_EXTERNAL_ENABLED=true`, `ASSISTANT_PROVIDER=openai`, `ASSISTANT_MODEL` and `ASSISTANT_API_KEY` in a private backend environment only if you intend to use it. Each external request requires explicit consent. Only predefined topic names and anonymous evidence identifiers indicating the availability of numeric evidence are transmitted. No raw questions, names, source identifiers, rows or numerical values are sent. The provider can organize existing evidence; all displayed factual content is generated from the verified local records. The provider is optional and failures return local guidance. Live paid requests were not performed in Phase 14 verification.
+Remaining gates include Pillow remediation, successful strict security CI, Docker runtime and containerized ML equivalence, image scanning, persistence/recreation, backup restoration and rollback, capacity, cross-browser and manual accessibility verification.
 
-Run one API process with one dedicated storage root and replica-set database. The runtime refuses competing processes for the same storage and incompatible database runtime scopes. Do not use multiple Uvicorn workers. After an unclean shutdown, review interrupted jobs and any still-running external compute processes before restarting. Production multi-host coordination and operational hardening are scheduled for the next phase.
+Future scope includes closing these gates, validating durable free-cloud hosting and completing authorized public deployment. The supported runtime remains single-instance.
 
-### CI and deployment preparation (15G)
+### Project documentation
 
-See [CI/CD](docs/phase15g-cicd-pipeline.md), [deployment architecture](docs/phase15g-deployment-architecture.md), [operations](docs/phase15g-operations-runbook.md) and [security](docs/phase15g-security-report.md). The hosted regression passed. The Python security audit, container runtime checks and public promotion remain pending release gates.
+| Document | Purpose |
+| --- | --- |
+| [Architecture](ARCHITECTURE.md) | Design, data contracts and safeguards |
+| [Development roadmap](ROADMAP.md) | Planned implementation phases |
+| [Progress](PROGRESS.md) | Verified phase milestones |
+| [Changelog](CHANGELOG.md) | Project change history |
+| [Design system](DESIGN_SYSTEM.md) | Branding and interface conventions |
+| [Production configuration](docs/phase15f-production-configuration.md) | Proposed container startup and secrets |
+| [CI/CD](docs/phase15g-cicd-pipeline.md) | Regression, security and release automation |
+| [Final release-readiness audit](docs/phase15h-final-acceptance.md) | Accepted scope and unresolved release gates |
 
-### Final acceptance (15H)
+## Developer and license
 
-The [final acceptance audit](docs/phase15h-final-acceptance.md) records the fresh local regression, security, performance and deployment verification. The hosted regression passed and the Python security gate remains failed on an unresolved Pillow advisory. The owner conditionally accepted Milestone 15H.
+<div align="center">
+
+### Rayyan (Ray)
+
+**Creator & Developer of PipelineX**
+
+Interested in Artificial Intelligence, Machine Learning, Data Science and Full-Stack Development.
+
+[![GitHub profile](https://img.shields.io/badge/GitHub-coder--ray--8055-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/coder-ray-8055)
+
+</div>
+
+PipelineX is licensed under the existing [MIT License](LICENSE).
+
+---
+
+<div align="center">
+
+**Designed and Developed by Rayyan | [coder-ray-8055](https://github.com/coder-ray-8055)**
+
+</div>
